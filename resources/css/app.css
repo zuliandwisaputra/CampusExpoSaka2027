@@ -905,3 +905,25 @@ dialog.dialog-fotobooth[open] {
         animation: none;
     }
 }
+
+/* Pesan anonim: ikon amplop "melompat" saat pesan berhasil terkirim. */
+.pesan-amplop {
+    animation: pesan-terbang 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes pesan-terbang {
+    from {
+        opacity: 0;
+        transform: translateY(18px) rotate(-18deg) scale(0.6);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pesan-amplop {
+        animation: none;
+    }
+}

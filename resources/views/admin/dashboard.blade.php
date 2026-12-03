@@ -10,6 +10,14 @@
 @section('isi')
     <x-admin.judul judul="Halo, {{ $user->name }}" :pengantar="$user->isKoordinator() ? 'Kamu mengelola anggota '.($user->divisi?->nama ?? '-').' serta jadwal, pengumuman, galeri, dan FAQ.' : 'Ringkasan data Campus Expo 2027.'" />
 
+    @if ($pesanBaru > 0)
+        <a href="{{ route('admin.pesan.index', ['tampil' => 'baru']) }}" class="mb-5 flex items-center gap-3 rounded-2xl border border-[#EBC3D2] bg-[#FFF7F9] px-4 py-3 text-sm hover:bg-rose-muda">
+            <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-magenta text-white"><x-ikon name="obrolan" class="size-5" /></span>
+            <span class="min-w-0 flex-1"><strong>{{ $pesanBaru }} pesan anonim baru</strong> belum dibaca. Buka kotak masuk untuk membacanya.</span>
+            <x-ikon name="kanan" class="size-5 shrink-0 text-magenta-tua" />
+        </a>
+    @endif
+
     <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
         @foreach ([
             ['Kampus', $jumlah['kampus'], 'admin.kampus.index'],

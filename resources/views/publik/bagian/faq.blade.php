@@ -6,8 +6,12 @@
                 'id' => 'judul-faq', 'label' => 'FAQ', 'warnaLabel' => 'bg-rose',
                 'judulHtml' => 'Yang sering <span class="text-magenta-tua">ditanyakan</span>',
             ])
-            <p class="text-[15px] leading-relaxed text-redup" data-reveal>Masih ada pertanyaan? Hubungi panitia lewat Instagram
-                <a href="https://www.instagram.com/{{ $p['instagram'] }}/" target="_blank" rel="noopener noreferrer" class="font-extrabold text-magenta-tua underline decoration-2 underline-offset-2 hover:text-tinta">{{ '@'.$p['instagram'] }}</a>.
+            <p class="text-[15px] leading-relaxed text-redup" data-reveal>Masih ada pertanyaan?
+                <a href="#pesan" class="font-extrabold text-magenta-tua underline decoration-2 underline-offset-2 hover:text-tinta">Kirim pesan anonim</a>
+                @if ($p['instagram'])
+                    atau hubungi panitia lewat Instagram
+                    <a href="https://www.instagram.com/{{ $p['instagram'] }}/" target="_blank" rel="noopener noreferrer" class="font-extrabold text-magenta-tua underline decoration-2 underline-offset-2 hover:text-tinta">{{ '@'.$p['instagram'] }}</a>.
+                @endif
             </p>
         </div>
 

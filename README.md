@@ -15,6 +15,7 @@ Situs publik berbentuk **one page**: semua bagian ada di satu halaman dan menu d
 | Jadwal: rundown dua hari dalam tab "Hari 1 / Hari 2" (otomatis membuka hari ini saat hari H), acara utama ditandai | Pengaturan: tanggal mulai dan selesai acara |
 | Panitia: kartu khusus Project Officer dan Vice Project Officer, kartu sekretaris dan bendahara, lalu semua anggota dan divisi | Anggota boleh tanpa kampus ("Belum diketahui") |
 | Fotobooth: 9 bingkai (5 untuk foto sendiri, 4 untuk ramean), kamera dengan hitung mundur dan aba-aba pose atau foto dari galeri, hasil 1080 × 1920 (9:16) untuk Instagram Story | |
+| Pesan anonim (seperti NGL): pengunjung mengirim pertanyaan atau pesan tanpa nama, dengan tombol "Ide acak" | Pesan anonim: kotak masuk, tandai dibaca/penting, gambar Story 9:16 untuk menjawab di Instagram |
 | Pengumuman: kartu digeser ke samping, isi lengkap terbuka di pop-up | Anggota: tambah, ubah, hapus, cari, filter, upload foto, tampil/sembunyi |
 | Kampus: cari, filter jenis (PTN, PTS, Politeknik; kampus kedinasan seperti Poltek PU, Poltekkes, dan Poltekesos masuk Politeknik) dan provinsi tanpa memuat ulang halaman. Ketuk kartu untuk membuka detail di pop-up: profil, jurusan, jalur masuk, biaya, beasiswa, link resmi, alumni, tombol bagikan ke WhatsApp | Kampus dan jurusan |
 | Anggota: cari, filter kampus dan divisi; kartu dengan ikon Instagram/LinkedIn (muncul hanya kalau diisi) | Divisi, Jadwal, Pengumuman (draf/terbit, sematkan), Galeri (upload banyak foto), FAQ |
@@ -31,6 +32,7 @@ Pop-up punya alamat sendiri, jadi bisa dibagikan: `/#kampus/politeknik-negeri-in
 | Divisi | Tambah, ubah, hapus | Ubah deskripsi divisinya sendiri |
 | Anggota | Semua anggota | Hanya anggota divisinya |
 | Jadwal, pengumuman, galeri, FAQ | Tambah, ubah, hapus | Tambah dan ubah |
+| Pesan anonim | Baca, tandai, hapus, buka/tutup kotak pesan | Baca dan tandai |
 
 ## Teknologi
 
@@ -110,7 +112,7 @@ php artisan optimize:clear
 
 Jangan lewatkan `npm run build`: folder `public/build` tidak ikut tersimpan di Git, jadi tanpa langkah ini tampilan baru memakai CSS dan JavaScript lama. Cirinya: warna sebagian kartu hilang, sudut kartu lancip, gambar tampil terlalu besar dan menimpa teks, atau fotobooth tidak jalan. Setelah build, muat ulang halaman dengan Ctrl+F5.
 
-`php artisan migrate` menambahkan BPH, rundown dua hari, tanggal 13–14 Januari 2027, dan FAQ baru ke database yang sudah ada **tanpa menghapus** data yang sudah diisi panitia: anggota yang sudah ada tidak digandakan, rundown hanya diisi kalau jadwal masih kosong, dan jawaban FAQ atau deskripsi yang sudah diubah panitia tidak ditimpa.
+`php artisan migrate` juga membuat tabel `pesan_anonim` untuk fitur pesan anonim. Perintah ini menambahkan BPH, rundown dua hari, tanggal 13–14 Januari 2027, dan FAQ baru ke database yang sudah ada **tanpa menghapus** data yang sudah diisi panitia: anggota yang sudah ada tidak digandakan, rundown hanya diisi kalau jadwal masih kosong, dan jawaban FAQ atau deskripsi yang sudah diubah panitia tidak ditimpa.
 
 ### Foto dummy
 
@@ -156,6 +158,15 @@ Isian yang dikosongkan diganti tulisan bawaan (mis. "Si Paling Ambis" di Cover M
 **Menambah atau mengubah bingkai**: desainnya ada di `resources/js/fotobooth/bingkai.js` (alat gambarnya di `resources/js/fotobooth/gambar.js`). Bingkai baru juga harus didaftarkan di `$bingkai` pada `resources/views/publik/bagian/fotobooth.blade.php` dan diberi gambar contoh `public/images/brand/fotobooth-{nama}.webp` (270 × 480). Tes `test_fotobooth_punya_bingkai_sendiri_dan_ramean` memastikan ketiganya cocok.
 
 Browser hanya mengizinkan kamera di situs **HTTPS** (atau `localhost`). Saat mencoba di Laragon lewat alamat seperti `http://campus-expo.test`, kamera tidak bisa dibuka, tapi **Pilih dari galeri** tetap jalan. Di hosting, aktifkan SSL supaya kamera berfungsi.
+
+### Pesan anonim
+
+Bagian **Pesan anonim** di halaman utama (alamatnya `/#pesan`, cocok ditaruh di bio Instagram) menerima pertanyaan, saran, atau pesan tanpa nama, mirip NGL. Pesannya masuk ke admin → **Pesan anonim**; jumlah pesan yang belum dibaca muncul di menu dan di dashboard.
+
+- **Benar-benar anonim**: yang disimpan hanya isi pesan dan waktu kirim. Tidak ada nama, akun, alamat IP, atau info perangkat di database, jadi panitia pun tidak bisa tahu pengirimnya.
+- **Anti spam**: satu pengunjung maksimal 5 pesan per 10 menit, pesan maksimal 500 huruf, dan ada kolom jebakan untuk bot. Kalau sedang banyak spam, super admin bisa menekan **Tutup kotak pesan**; formulir di website diganti tulisan "sedang istirahat" sampai dibuka lagi.
+- **Menjawab di Instagram**: tombol **Gambar Story** membuat gambar 1080 × 1920 berisi pesan itu (gaya NGL, warna Campus Expo). Unggah ke Story, lalu tulis jawaban panitia di ruang kosong di bawah kartunya. Di HP gambarnya langsung bisa dibagikan, di laptop terunduh.
+- Semua admin bisa membaca, menandai sudah dibaca, dan menandai penting. Menghapus pesan dan membuka/menutup kotak pesan hanya super admin.
 
 ### Batas upload foto 7 MB
 

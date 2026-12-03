@@ -27,6 +27,8 @@ class Pengaturan extends Model
         'instagram' => 'campusexposaka_',
         'tiktok' => 'campusexposaka_',
         'email' => 'campusexposman1kandanghaur@gmail.com',
+        // Kotak pesan anonim: '1' terbuka, '0' ditutup (diatur di admin → Pesan anonim).
+        'pesan_anonim' => '1',
     ];
 
     protected $table = 'pengaturan';

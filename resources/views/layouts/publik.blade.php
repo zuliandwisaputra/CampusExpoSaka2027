@@ -16,7 +16,7 @@
         ['faq', 'FAQ'],
         ['lokasi', 'Lokasi'],
     ];
-    $menuHp = [['beranda', 'Beranda'], ...$menu, ['fotobooth', 'Fotobooth']];
+    $menuHp = [['beranda', 'Beranda'], ...$menu, ['fotobooth', 'Fotobooth'], ['pesan', 'Pesan anonim']];
     $tautan = fn (string $id) => ($diBeranda ? '' : route('beranda')).'#'.$id;
 @endphp
 <!DOCTYPE html>

@@ -655,6 +655,140 @@ function setupScrollspy() {
     perbarui();
 }
 
+// Pesan anonim (seperti NGL): dikirim tanpa memuat ulang halaman, tombol dadu mengisi ide pesan acak,
+// dan penghitung huruf. Tanpa JavaScript formulir tetap terkirim biasa.
+function setupPesan() {
+    const kotak = document.querySelector('[data-pesan]');
+    const form = kotak?.querySelector('[data-pesan-form]');
+    if (!form) return;
+    const isi = form.querySelector('[data-pesan-isi]');
+    const hitung = form.querySelector('[data-pesan-hitung]');
+    const dadu = form.querySelector('[data-pesan-dadu]');
+    const galat = form.querySelector('[data-pesan-galat]');
+    const kirim = form.querySelector('[data-pesan-kirim]');
+    const berhasil = kotak.querySelector('[data-pesan-berhasil]');
+    const maks = Number(isi.maxLength) || 500;
+
+    const perbaruiHitung = () => {
+        hitung.textContent = `${isi.value.length}/${maks}`;
+        hitung.classList.toggle('text-magenta-tua', isi.value.length > maks * 0.9);
+    };
+    const tampilGalat = (teks = '') => {
+        galat.textContent = teks;
+        galat.hidden = !teks;
+        if (teks) isi.setAttribute('aria-invalid', 'true');
+        else isi.removeAttribute('aria-invalid');
+    };
+    isi.addEventListener('input', () => {
+        perbaruiHitung();
+        if (!galat.hidden) tampilGalat();
+    });
+    perbaruiHitung();
+
+    // Dadu: ide acak yang tidak sama dengan ide sebelumnya.
+    let ide = [];
+    try {
+        ide = JSON.parse(dadu.dataset.ide || '[]');
+    } catch {
+        ide = [];
+    }
+    if (ide.length) {
+        dadu.hidden = false;
+        let terakhir = -1;
+        dadu.addEventListener('click', () => {
+            let i = Math.floor(Math.random() * ide.length);
+            if (ide.length > 1 && i === terakhir) i = (i + 1) % ide.length;
+            terakhir = i;
+            isi.value = ide[i];
+            perbaruiHitung();
+            tampilGalat();
+            isi.focus();
+        });
+    }
+
+    const pesanStatus = {
+        403: 'Kotak pesan sedang ditutup panitia. Coba lagi nanti ya.',
+        419: 'Halaman sudah terlalu lama dibuka. Muat ulang halaman, lalu kirim lagi.',
+        429: 'Kamu sudah mengirim banyak pesan. Istirahat dulu, coba lagi 10 menit lagi ya.',
+    };
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (isi.value.trim().length < 2) {
+            tampilGalat('Tulis pesanmu dulu ya.');
+            isi.focus();
+            return;
+        }
+        kirim.disabled = true;
+        kirim.classList.add('opacity-70');
+        tampilGalat();
+        try {
+            const res = await fetch(form.action, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: new FormData(form),
+            });
+            if (res.ok) {
+                form.reset();
+                perbaruiHitung();
+                form.hidden = true;
+                berhasil.hidden = false;
+                berhasil.querySelector('[data-pesan-lagi]')?.focus({ preventScroll: true });
+                return;
+            }
+            const data = await res.json().catch(() => ({}));
+            tampilGalat(pesanStatus[res.status] || data.errors?.isi?.[0] || data.message || 'Pesan gagal terkirim. Coba lagi ya.');
+        } catch {
+            tampilGalat('Tidak ada koneksi internet. Cek sinyalmu, lalu kirim lagi.');
+        } finally {
+            kirim.disabled = false;
+            kirim.classList.remove('opacity-70');
+        }
+    });
+
+    berhasil.querySelector('[data-pesan-lagi]')?.addEventListener('click', (event) => {
+        event.preventDefault();
+        berhasil.hidden = true;
+        form.hidden = false;
+        isi.focus();
+    });
+}
+
+// Admin → Pesan anonim: tombol salin link dan tombol "Gambar Story" (skripnya baru dimuat saat dipakai).
+function setupAdminPesan() {
+    document.querySelectorAll('[data-salin]').forEach((tombol) => {
+        tombol.addEventListener('click', async () => {
+            const label = tombol.querySelector('[data-salin-label]');
+            const semula = label?.textContent;
+            try {
+                await navigator.clipboard.writeText(tombol.dataset.salin);
+                if (label) label.textContent = 'Tersalin!';
+            } catch {
+                window.prompt('Salin link ini:', tombol.dataset.salin);
+            }
+            if (label) setTimeout(() => (label.textContent = semula), 2000);
+        });
+    });
+
+    const tombolStory = document.querySelectorAll('[data-story-pesan]');
+    if (!tombolStory.length) return;
+    let modul = null;
+    tombolStory.forEach((tombol) => {
+        tombol.addEventListener('click', async () => {
+            tombol.disabled = true;
+            try {
+                modul ??= import('./kartu-pesan.js');
+                const { simpanGambarPesan } = await modul;
+                await simpanGambarPesan(tombol.dataset.storyPesan, tombol.dataset);
+            } catch {
+                window.alert('Gambar gagal dibuat. Coba lagi ya.');
+            } finally {
+                tombol.disabled = false;
+            }
+        });
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     setupDaftar();
     setupGeser();
@@ -666,6 +800,8 @@ document.addEventListener('DOMContentLoaded', () => {
     setupFotobooth();
     setupHeader();
     setupPeta();
+    setupPesan();
+    setupAdminPesan();
     startCountdowns();
     setupMenus();
     setupConfirms();

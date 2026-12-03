@@ -147,6 +147,7 @@
     @include('publik.bagian.fotobooth')
     @include('publik.bagian.galeri')
     @include('publik.bagian.faq')
+    @include('publik.bagian.pesan')
     @include('publik.bagian.sosmed')
     @include('publik.bagian.lokasi')
 @endsection

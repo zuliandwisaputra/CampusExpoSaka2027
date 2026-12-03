@@ -13,6 +13,9 @@ use Illuminate\Support\Facades\Route;
 */
 Route::get('/', [Publik\BerandaController::class, 'index'])->name('beranda');
 
+// Pesan anonim (seperti NGL): paling banyak 5 pesan per 10 menit dari satu jaringan.
+Route::post('/pesan', [Publik\PesanController::class, 'store'])->middleware('throttle:5,10')->name('pesan.kirim');
+
 Route::controller(Publik\AlihkanController::class)->group(function () {
     Route::get('/kampus', 'bagian')->defaults('bagian', 'kampus')->name('kampus.index');
     Route::get('/kampus/{kampus}', 'kampus')->name('kampus.show');
@@ -78,6 +81,15 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::delete("{$nama}/{item}", [$controller, 'destroy'])->name("{$nama}.destroy")->middleware('can:super-admin');
         }
         Route::post('galeri/{item}/foto', [Admin\GaleriController::class, 'upload'])->name('galeri.upload');
+
+        // Pesan anonim: semua admin membaca dan menandai; hapus serta buka/tutup kotak hanya super admin.
+        Route::get('pesan', [Admin\PesanController::class, 'index'])->name('pesan.index');
+        Route::post('pesan/baca-semua', [Admin\PesanController::class, 'bacaSemua'])->name('pesan.baca-semua');
+        Route::patch('pesan/{pesan}', [Admin\PesanController::class, 'update'])->name('pesan.update');
+        Route::middleware('can:super-admin')->group(function () {
+            Route::delete('pesan/{pesan}', [Admin\PesanController::class, 'destroy'])->name('pesan.destroy');
+            Route::post('pesan/status', [Admin\PesanController::class, 'status'])->name('pesan.status');
+        });
         Route::delete('galeri/foto/{foto}', [Admin\GaleriController::class, 'destroyFoto'])->name('galeri.foto.destroy')->middleware('can:super-admin');
 
         // Khusus super admin.
