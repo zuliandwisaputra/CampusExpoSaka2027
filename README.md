@@ -14,7 +14,7 @@ Situs publik berbentuk **one page**: semua bagian ada di satu halaman dan menu d
 | Konsep acara: Secret Garden, lima keseruan (Campscape Goes to Class, Future Horizon, Campscape Booth, Seeds of Hope, Campscape Talks), dan tujuan acara | Jadwal per tanggal (rundown dua hari) |
 | Jadwal: rundown dua hari dalam tab "Hari 1 / Hari 2" (otomatis membuka hari ini saat hari H), acara utama ditandai | Pengaturan: tanggal mulai dan selesai acara |
 | Panitia: kartu khusus Project Officer dan Vice Project Officer, kartu sekretaris dan bendahara, lalu semua anggota dan divisi | Anggota boleh tanpa kampus ("Belum diketahui") |
-| Fotobooth: tiga bingkai (Secret Garden, Photo Strip, Future Pass), kamera dengan hitung mundur atau foto dari galeri, hasil 1080 × 1920 (9:16) untuk Instagram Story | |
+| Fotobooth: 9 bingkai (5 untuk foto sendiri, 4 untuk ramean), kamera dengan hitung mundur dan aba-aba pose atau foto dari galeri, hasil 1080 × 1920 (9:16) untuk Instagram Story | |
 | Pengumuman: kartu digeser ke samping, isi lengkap terbuka di pop-up | Anggota: tambah, ubah, hapus, cari, filter, upload foto, tampil/sembunyi |
 | Kampus: cari, filter jenis (PTN, PTS, Politeknik; kampus kedinasan seperti Poltek PU, Poltekkes, dan Poltekesos masuk Politeknik) dan provinsi tanpa memuat ulang halaman. Ketuk kartu untuk membuka detail di pop-up: profil, jurusan, jalur masuk, biaya, beasiswa, link resmi, alumni, tombol bagikan ke WhatsApp | Kampus dan jurusan |
 | Anggota: cari, filter kampus dan divisi; kartu dengan ikon Instagram/LinkedIn (muncul hanya kalau diisi) | Divisi, Jadwal, Pengumuman (draf/terbit, sematkan), Galeri (upload banyak foto), FAQ |
@@ -36,7 +36,7 @@ Pop-up punya alamat sendiri, jadi bisa dibagikan: `/#kampus/politeknik-negeri-in
 
 - Laravel 13 (PHP 8.3+), MySQL/MariaDB di hosting (SQLite boleh untuk lokal)
 - Blade + Tailwind CSS 4 via Vite, font Fredoka dan Nunito di-host sendiri (tidak bergantung Google Fonts saat hari H)
-- Fotobooth memakai `<canvas>` di browser pengunjung (`resources/js/fotobooth.js`, ±6 KB gzip) yang baru diunduh saat fotobooth dibuka. Foto tidak pernah dikirim ke server.
+- Fotobooth memakai `<canvas>` di browser pengunjung (`resources/js/fotobooth.js` dan `resources/js/fotobooth/`, ±12 KB gzip) yang baru diunduh saat fotobooth dibuka. Foto tidak pernah dikirim ke server.
 - Foto dikecilkan dan dikompres ke WebP saat upload memakai ekstensi GD bawaan PHP
 - Data halaman publik di-cache dan otomatis segar setiap kali admin mengubah data
 - Animasi masuk dan animasi saat scrolling yang ringan, otomatis mati kalau HP pengunjung memakai mode "kurangi gerakan"
@@ -129,13 +129,29 @@ Logo resmi dan gambar turunannya ada di `public/images/brand/`:
 | `logo-campus-expo.webp` / `.png` | Hero beranda / bingkai fotobooth |
 | `logo-mark.webp` | Header dan footer (logo tanpa tulisan) |
 | `pratinjau-link.jpg` (1200 × 630) | Pratinjau saat link dibagikan ke WhatsApp |
-| `fotobooth-taman.webp`, `-strip.webp`, `-pass.webp` | Contoh bingkai di bagian Fotobooth |
+| `fotobooth-{bingkai}.webp` (9 file, 270 × 480) | Contoh tiap bingkai: kipas di bagian Fotobooth dan pilihan bingkai di jendela fotobooth. Foto di dalamnya ilustrasi, bukan foto orang |
 
 Favicon ada di `public/favicon.ico` dan `public/apple-touch-icon.png`.
 
 ### Fotobooth
 
-Tombol **Fotobooth** di header membuka jendela fotobooth (alamatnya `/#fotobooth/mulai`, bisa dibagikan atau dijadikan QR code di booth). Pengunjung memilih bingkai, mengambil foto dengan kamera (hitung mundur 3 detik; bingkai Photo Strip mengambil 3 foto) atau memilih dari galeri, lalu menyimpan hasil JPEG 1080 × 1920 piksel. Di HP yang mendukung, tombol **Bagikan** langsung membuka menu share (Instagram, WhatsApp). Tanggal, lokasi, dan akun Instagram di bingkai diambil dari Pengaturan acara.
+Tombol **Fotobooth** di header membuka jendela fotobooth (alamatnya `/#fotobooth/mulai`, bisa dibagikan atau dijadikan QR code di booth). Pengunjung memilih tab **Sendiri** atau **Ramean**, memilih bingkai, mengambil foto dengan kamera (hitung mundur 3 detik, dengan aba-aba pose untuk bingkai yang memotret beberapa kali) atau memilih dari galeri, lalu menyimpan hasil JPEG 1080 × 1920 piksel. Di HP yang mendukung, tombol **Bagikan** langsung membuka menu share (Instagram, WhatsApp). Tanggal, lokasi, dan akun Instagram di bingkai diambil dari Pengaturan acara.
+
+| Bingkai | Untuk | Foto | Isian |
+|---|---|---|---|
+| Secret Garden | Sendiri | 1, dalam gerbang taman | – |
+| Cover Majalah | Sendiri | 1, penuh satu layar | Nama, kampus impian |
+| Future Pass | Sendiri | 1, tiket | Nama, kampus impian |
+| Future Graduate | Sendiri | 1, dalam medali bertoga | Nama, jurusan impian |
+| Seeds of Hope | Sendiri | 1, polaroid | Nama, harapan (sampai 90 huruf) |
+| Photo Strip | Ramean | 3 berurutan | – |
+| Kolase 4 Pose | Ramean | 4, tiap foto ada aba-aba gaya | Nama geng/kelas (boleh kosong) |
+| Squad Goals | Ramean | 1 foto grup | Nama geng/kelas |
+| Poster Film | Ramean | 1 foto grup, gaya poster bioskop | Nama geng/kelas |
+
+Isian yang dikosongkan diganti tulisan bawaan (mis. "Si Paling Ambis" di Cover Majalah) atau garis titik-titik. Untuk bingkai dengan beberapa foto, pilih beberapa foto sekaligus dari galeri; kalau fotonya kurang, foto dipakai berulang.
+
+**Menambah atau mengubah bingkai**: desainnya ada di `resources/js/fotobooth/bingkai.js` (alat gambarnya di `resources/js/fotobooth/gambar.js`). Bingkai baru juga harus didaftarkan di `$bingkai` pada `resources/views/publik/bagian/fotobooth.blade.php` dan diberi gambar contoh `public/images/brand/fotobooth-{nama}.webp` (270 × 480). Tes `test_fotobooth_punya_bingkai_sendiri_dan_ramean` memastikan ketiganya cocok.
 
 Browser hanya mengizinkan kamera di situs **HTTPS** (atau `localhost`). Saat mencoba di Laragon lewat alamat seperti `http://campus-expo.test`, kamera tidak bisa dibuka, tapi **Pilih dari galeri** tetap jalan. Di hosting, aktifkan SSL supaya kamera berfungsi.
 
@@ -202,7 +218,7 @@ Setiap kali mengubah file `.env` atau kode di server, jalankan ulang perintah ca
 php artisan test
 ```
 
-Tes memeriksa semua bagian di halaman one page, kartu Project Officer/Vice Project Officer dan urutan jabatan, rundown dua hari dalam tab, label tanggal, status hitung mundur/sedang berlangsung/dokumentasi, fotobooth, migration untuk website yang sudah terpasang, anggota tanpa kampus, pengalihan alamat lama, pop-up detail kampus, bagian lokasi, privasi (nomor HP tidak tampil, anggota tersembunyi tidak muncul), escape isi pengumuman, dua role dan batasannya, batas percobaan login, validasi Instagram/LinkedIn/foto (sampai 7 MB), kompres foto ke WebP, dan thumbnail galeri.
+Tes memeriksa semua bagian di halaman one page, kartu Project Officer/Vice Project Officer dan urutan jabatan, rundown dua hari dalam tab, label tanggal, status hitung mundur/sedang berlangsung/dokumentasi, fotobooth (9 bingkai cocok antara halaman, skrip, dan gambar contoh), migration untuk website yang sudah terpasang, anggota tanpa kampus, pengalihan alamat lama, pop-up detail kampus, bagian lokasi, privasi (nomor HP tidak tampil, anggota tersembunyi tidak muncul), escape isi pengumuman, dua role dan batasannya, batas percobaan login, validasi Instagram/LinkedIn/foto (sampai 7 MB), kompres foto ke WebP, dan thumbnail galeri.
 
 ## Masih perlu diputuskan panitia
 

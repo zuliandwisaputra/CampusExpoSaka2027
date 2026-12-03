@@ -4,6 +4,7 @@
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+@source '../../app/Models/*.php';
 
 /*
  * Desain "Campuscape · Secret Garden" (revisi besar, warna dari logo Campus Expo 2027).
@@ -198,6 +199,11 @@
         @apply mb-0;
     }
 
+    /* Sinar matahari di belakang foto Project Officer / Vice Project Officer (warna datar, tanpa gambar). */
+    .sinar {
+        background: repeating-conic-gradient(var(--sinar) 0deg 9deg, transparent 9deg 18deg);
+    }
+
     /* Pola titik-titik halus untuk latar bagian (CSS saja, tanpa gambar). */
     .latar-titik {
         background-image: radial-gradient(rgb(31 36 16 / 0.09) 1.2px, transparent 1.3px);
@@ -327,7 +333,7 @@ html.tanpa-animasi [data-reveal] .peta-pin {
     grid-auto-columns: var(--kolom, 85%);
     gap: var(--jarak);
     margin-inline: calc(var(--tepi) * -1);
-    padding: 0.25rem var(--tepi) 1rem;
+    padding: 0.5rem var(--tepi) 1rem;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: thin;
@@ -589,6 +595,8 @@ dialog.dialog-fotobooth[open] {
     overflow-y: auto;
     overscroll-behavior: contain;
     display: grid;
+    /* minmax(0, 1fr): deretan bingkai yang bisa digeser tidak boleh melebarkan jendela di HP. */
+    grid-template-columns: minmax(0, 1fr);
     /* max-content: baris pratinjau tidak boleh menyusut (panggung memakai overflow: hidden,
        yang membuat batas minimum baris grid jadi 0 dan pratinjau terpotong). */
     grid-auto-rows: max-content;
@@ -642,6 +650,7 @@ dialog.dialog-fotobooth[open] {
 }
 
 .fb-kontrol {
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 1rem;
@@ -687,29 +696,150 @@ dialog.dialog-fotobooth[open] {
     }
 }
 
+/* Tab Sendiri / Ramean. */
+.fb-kategori > span {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    border-radius: 9999px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background-color 0.15s;
+}
+
+.fb-kategori-jumlah {
+    display: inline-flex;
+    min-width: 1.4rem;
+    height: 1.4rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    border: 2px solid var(--color-tinta);
+    background: var(--color-krem);
+    font-size: 0.75rem;
+    line-height: 1;
+}
+
+.fb-kategori input:checked + span {
+    background: var(--color-zaitun);
+    color: var(--color-krem);
+}
+
+.fb-kategori input:checked + span .fb-kategori-jumlah {
+    background: var(--color-oranye);
+    color: var(--color-tinta);
+}
+
+.fb-kategori input:not(:checked) + span:hover {
+    background: var(--color-zaitun-muda);
+}
+
+.fb-kategori input:focus-visible + span {
+    outline: 3px solid var(--color-mauve);
+    outline-offset: 2px;
+}
+
+/* Deretan bingkai yang bisa digeser ke samping (gambar contoh asli tiap bingkai). */
+.fb-daftar-bingkai {
+    display: flex;
+    gap: 0.625rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    margin: 0 -1rem;
+    padding: 0.25rem 1rem 0.75rem;
+    scrollbar-width: thin;
+}
+
+.fb-pilihan {
+    flex: none;
+    width: 5.5rem;
+    scroll-snap-align: start;
+}
+
+.fb-pilihan[hidden] {
+    display: none;
+}
+
 .fb-pilihan-kotak {
     display: flex;
-    min-height: 3.5rem;
-    align-items: center;
-    gap: 0.6rem;
+    flex-direction: column;
+    gap: 0.35rem;
     border: 2px solid var(--color-tinta);
     border-radius: 16px;
     background: #fff;
-    padding: 0.5rem 0.6rem;
+    padding: 0.3rem 0.3rem 0.45rem;
     cursor: pointer;
     transition:
         background-color 0.15s,
-        box-shadow 0.15s;
+        box-shadow 0.15s,
+        translate 0.15s;
+}
+
+.fb-pilihan-gambar {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 9 / 16;
+    border: 2px solid var(--color-tinta);
+    border-radius: 10px;
+    background: var(--color-krem-tua);
+}
+
+.fb-pilihan-nama {
+    font-size: 0.75rem;
+    font-weight: 800;
+    line-height: 1.15;
+    text-align: center;
 }
 
 .fb-pilihan input:checked + .fb-pilihan-kotak {
-    background: var(--color-oranye-muda);
+    background: var(--color-oranye);
     box-shadow: var(--shadow-pop-sm);
+    translate: 0 -2px;
+}
+
+.fb-pilihan input:not(:checked) + .fb-pilihan-kotak:hover {
+    background: var(--color-oranye-muda);
 }
 
 .fb-pilihan input:focus-visible + .fb-pilihan-kotak {
     outline: 3px solid var(--color-mauve);
     outline-offset: 2px;
+}
+
+@media (min-width: 52rem) {
+    .fb-daftar-bingkai {
+        margin: 0;
+        padding: 0.25rem 0.25rem 0.75rem;
+    }
+}
+
+/* Aba-aba pose di atas pratinjau saat hitung mundur kamera. */
+.fb-pose {
+    position: absolute;
+    top: 0.75rem;
+    left: 50%;
+    translate: -50% 0;
+    width: max-content;
+    max-width: calc(100% - 1.5rem);
+    border: 2px solid var(--color-tinta);
+    border-radius: 9999px;
+    background: var(--color-oranye);
+    box-shadow: var(--shadow-pop-sm);
+    padding: 0.35rem 0.9rem;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: center;
+    color: var(--color-tinta);
+}
+
+.fb-pose[hidden] {
+    display: none;
 }
 
 /* Tombol jepret bulat besar seperti kamera. */

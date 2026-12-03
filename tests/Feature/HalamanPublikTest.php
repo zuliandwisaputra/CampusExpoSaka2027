@@ -310,20 +310,39 @@ class HalamanPublikTest extends TestCase
         $this->assertSame('31 Januari – 1 Februari 2027', Pengaturan::labelTanggal());
     }
 
-    public function test_fotobooth_tersedia_dengan_tiga_bingkai(): void
+    public function test_fotobooth_punya_bingkai_sendiri_dan_ramean(): void
     {
-        $this->get('/')
+        $html = $this->get('/')
             ->assertSee('id="dialog-fotobooth"', false)
             ->assertSee('data-hash="fotobooth/mulai"', false)
             ->assertSee('data-buka-dialog="dialog-fotobooth"', false)
             ->assertSee('data-logo="'.asset('images/brand/logo-campus-expo.png').'"', false)
-            ->assertSee('value="taman"', false)
-            ->assertSee('value="strip"', false)
-            ->assertSee('value="pass"', false)
-            ->assertSee('1080 × 1920 piksel (9:16)');
+            ->assertSee('name="fb-kategori" value="sendiri"', false)
+            ->assertSee('name="fb-kategori" value="ramean"', false)
+            ->assertSee('5 bingkai sendiri')
+            ->assertSee('4 bingkai ramean')
+            ->assertSee('data-fb-input="geng"', false)
+            ->assertSee('data-fb-input="harapan"', false)
+            ->assertSee('1080 × 1920 piksel (9:16)')
+            ->getContent();
 
-        foreach (['taman', 'strip', 'pass'] as $bingkai) {
-            $this->assertFileExists(public_path("images/brand/fotobooth-{$bingkai}.webp"));
+        preg_match_all('/name="fb-bingkai" value="([a-z]+)"/', $html, $diHalaman);
+        $sendiri = ['taman', 'majalah', 'pass', 'wisuda', 'harapan'];
+        $ramean = ['strip', 'kolase', 'squad', 'film'];
+        $this->assertSame([...$sendiri, ...$ramean], $diHalaman[1]);
+
+        foreach ($sendiri as $kunci) {
+            $this->assertMatchesRegularExpression('/data-kategori="sendiri"[^>]*>\s*<input type="radio" name="fb-bingkai" value="'.$kunci.'"/', $html);
+        }
+        foreach ($ramean as $kunci) {
+            $this->assertMatchesRegularExpression('/data-kategori="ramean"\s+hidden[^>]*>\s*<input type="radio" name="fb-bingkai" value="'.$kunci.'"/', $html);
+        }
+
+        // Setiap pilihan di halaman harus punya desain di bingkai.js (dan sebaliknya) serta gambar contoh.
+        preg_match_all('/^    ([a-z]+): \{$/m', file_get_contents(resource_path('js/fotobooth/bingkai.js')), $diSkrip);
+        $this->assertEqualsCanonicalizing($diHalaman[1], $diSkrip[1]);
+        foreach ($diHalaman[1] as $kunci) {
+            $this->assertFileExists(public_path("images/brand/fotobooth-{$kunci}.webp"));
         }
     }
 

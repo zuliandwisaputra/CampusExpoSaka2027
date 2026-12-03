@@ -2,27 +2,41 @@
      Skrip fotobooth baru dimuat saat jendelanya dibuka (resources/js/fotobooth.js). --}}
 @php
     $akunIg = $p['instagram'] ? '@'.$p['instagram'] : '';
+    // Urutan dan nama harus sama dengan resources/js/fotobooth/bingkai.js. Gambar contoh: public/images/brand/fotobooth-{kunci}.webp
     $bingkai = [
-        'taman' => ['Secret Garden', 'Satu foto dalam gerbang taman', 'bg-zaitun', 'bg-rose'],
-        'strip' => ['Photo Strip', 'Tiga foto berurutan', 'bg-rose-muda', 'bg-white'],
-        'pass' => ['Future Pass', 'Tiket dengan nama & kampus impian', 'bg-oranye', 'bg-krem'],
+        'taman' => ['Secret Garden', 'sendiri'],
+        'majalah' => ['Cover Majalah', 'sendiri'],
+        'pass' => ['Future Pass', 'sendiri'],
+        'wisuda' => ['Future Graduate', 'sendiri'],
+        'harapan' => ['Seeds of Hope', 'sendiri'],
+        'strip' => ['Photo Strip', 'ramean'],
+        'kolase' => ['Kolase 4 Pose', 'ramean'],
+        'squad' => ['Squad Goals', 'ramean'],
+        'film' => ['Poster Film', 'ramean'],
     ];
+    $jumlah = collect($bingkai)->countBy(fn ($b) => $b[1]);
+    $contoh = ['wisuda', 'majalah', 'kolase', 'film', 'harapan'];
 @endphp
 <x-gelombang warna="text-zaitun" latar="bg-rose-muda" />
 <section id="fotobooth" class="relative isolate scroll-mt-20 overflow-hidden bg-zaitun py-14 text-krem sm:py-20" aria-labelledby="judul-fotobooth">
     <div aria-hidden="true" class="absolute -right-24 -bottom-24 -z-10 size-72 rounded-full border-2 border-tinta bg-zaitun-brand sm:size-96"></div>
-    <x-hias jenis="kilau" class="absolute bottom-10 left-[6%] size-10 text-oranye" />
+    <x-hias jenis="kilau" class="absolute bottom-10 left-[6%] hidden size-10 text-oranye sm:block" />
 
     <div class="wadah grid items-center gap-10 lg:grid-cols-[1fr_1fr]">
         <div class="flex flex-col gap-5">
             @include('partials.kepala-bagian', [
                 'id' => 'judul-fotobooth', 'label' => 'Fotobooth', 'warnaLabel' => 'bg-rose', 'gelap' => true,
                 'judulHtml' => 'Abadikan momenmu di <span class="text-rose">Campuscape</span>',
-                'pengantar' => 'Pilih bingkai, ambil foto, lalu simpan dalam ukuran 9:16 yang pas untuk Instagram Story.'.($akunIg ? ' Jangan lupa tag '.$akunIg.'!' : ''),
+                'pengantar' => count($bingkai).' bingkai seru: jadi cover majalah, calon wisudawan, sampai poster film bareng geng. Hasilnya 9:16, pas untuk Instagram Story.'.($akunIg ? ' Jangan lupa tag '.$akunIg.'!' : ''),
             ])
 
+            <div class="flex flex-wrap gap-2" data-reveal>
+                <span class="inline-flex items-center gap-1.5 rounded-full border-2 border-tinta bg-rose px-3 py-1 text-sm font-extrabold text-tinta"><x-ikon name="pribadi" class="size-4" /> {{ $jumlah['sendiri'] }} bingkai sendiri</span>
+                <span class="inline-flex items-center gap-1.5 rounded-full border-2 border-tinta bg-oranye px-3 py-1 text-sm font-extrabold text-tinta"><x-ikon name="orang" class="size-4" /> {{ $jumlah['ramean'] }} bingkai ramean</span>
+            </div>
+
             <ol class="flex flex-col gap-3" data-reveal>
-                @foreach (['Pilih bingkai favoritmu', 'Foto pakai kamera atau pilih dari galeri', 'Simpan, lalu posting ke Instagram Story'] as $langkah)
+                @foreach (['Pilih bingkai sendiri atau ramean', 'Foto pakai kamera (ada aba-aba pose!) atau dari galeri', 'Simpan, lalu posting ke Instagram Story'] as $langkah)
                     <li class="flex items-center gap-3 text-base font-bold sm:text-[17px]">
                         <span class="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-tinta bg-oranye font-display text-lg text-tinta">{{ $loop->iteration }}</span>
                         {{ $langkah }}
@@ -37,15 +51,17 @@
             </div>
         </div>
 
-        {{-- Contoh tiga bingkai (gambar asli hasil fotobooth sebelum diberi foto). --}}
-        <div class="relative mx-auto flex w-full max-w-md items-end justify-center gap-3 sm:gap-4" aria-hidden="true">
-            @foreach (array_keys($bingkai) as $i => $kunci)
-                <img src="{{ asset('images/brand/fotobooth-'.$kunci.'.webp') }}" alt="" width="360" height="640" loading="lazy" decoding="async"
+        {{-- Kipas contoh bingkai (hasil fotobooth asli dengan foto ilustrasi). --}}
+        <div class="mx-auto flex w-full max-w-lg items-center justify-center py-4" aria-hidden="true">
+            @foreach ($contoh as $i => $kunci)
+                <img src="{{ asset('images/brand/fotobooth-'.$kunci.'.webp') }}" alt="" width="270" height="480" loading="lazy" decoding="async"
                      @class([
-                         'w-[31%] rounded-2xl border-2 border-tinta bg-krem shadow-pop',
-                         '-rotate-6 translate-y-3' => $i === 0,
-                         'z-10 w-[36%] -translate-y-2' => $i === 1,
-                         'rotate-6 translate-y-3' => $i === 2,
+                         'relative -mx-[2.5%] rounded-xl border-2 border-tinta bg-krem shadow-pop sm:rounded-2xl',
+                         'w-[22%] -rotate-12 translate-y-6' => $i === 0,
+                         'z-10 w-[25%] -rotate-6 translate-y-2' => $i === 1,
+                         'z-20 w-[29%]' => $i === 2,
+                         'z-10 w-[25%] rotate-6 translate-y-2' => $i === 3,
+                         'w-[22%] rotate-12 translate-y-6' => $i === 4,
                      ])>
             @endforeach
         </div>
@@ -68,23 +84,27 @@
                 <canvas width="540" height="960" class="fb-kanvas" data-fb-kanvas role="img" aria-label="Pratinjau foto dengan bingkai Campus Expo 2027, ukuran 9:16"></canvas>
                 <div class="fb-hitung" data-fb-hitung aria-live="assertive" hidden></div>
                 <div class="fb-kilat" data-fb-kilat aria-hidden="true"></div>
+                <div class="fb-pose" data-fb-pose aria-live="polite" hidden></div>
             </div>
 
             <div class="fb-kontrol">
-                <fieldset class="flex flex-col gap-2">
+                <fieldset class="flex min-w-0 flex-col gap-3">
                     <legend class="mb-2 font-display text-lg font-bold">Pilih bingkai</legend>
-                    <div class="grid grid-cols-3 gap-2">
-                        @foreach ($bingkai as $kunci => [$nama, $ket, $warna, $warnaDalam])
-                            <label class="fb-pilihan">
+                    <div class="grid grid-cols-2 gap-1 rounded-full border-2 border-tinta bg-white p-1" role="radiogroup" aria-label="Jenis bingkai">
+                        @foreach (['sendiri' => ['Sendiri', 'pribadi'], 'ramean' => ['Ramean', 'orang']] as $kategori => [$label, $ikon])
+                            <label class="fb-kategori">
+                                <input type="radio" name="fb-kategori" value="{{ $kategori }}" class="sr-only" data-fb-kategori @checked($loop->first)>
+                                <span><x-ikon :name="$ikon" class="size-[18px]" /> {{ $label }} <span class="fb-kategori-jumlah">{{ $jumlah[$kategori] }}</span></span>
+                            </label>
+                        @endforeach
+                    </div>
+                    <div class="fb-daftar-bingkai" role="radiogroup" aria-label="Bingkai">
+                        @foreach ($bingkai as $kunci => [$nama, $kategori])
+                            <label class="fb-pilihan" data-fb-pilihan data-kategori="{{ $kategori }}" @if ($kategori !== 'sendiri') hidden @endif>
                                 <input type="radio" name="fb-bingkai" value="{{ $kunci }}" class="sr-only" data-fb-bingkai @checked($loop->first)>
                                 <span class="fb-pilihan-kotak">
-                                    <span aria-hidden="true" class="flex aspect-[9/16] w-7 shrink-0 items-center justify-center rounded-md border-2 border-tinta {{ $warna }}">
-                                        <span class="h-1/2 w-3/5 rounded-t-full border-2 border-tinta {{ $warnaDalam }}"></span>
-                                    </span>
-                                    <span class="flex min-w-0 flex-col text-left">
-                                        <span class="text-sm leading-tight font-extrabold">{{ $nama }}</span>
-                                        <span class="hidden text-xs leading-snug text-redup sm:block">{{ $ket }}</span>
-                                    </span>
+                                    <img src="{{ asset('images/brand/fotobooth-'.$kunci.'.webp') }}" alt="" width="270" height="480" loading="lazy" decoding="async" class="fb-pilihan-gambar">
+                                    <span class="fb-pilihan-nama">{{ $nama }}</span>
                                 </span>
                             </label>
                         @endforeach
@@ -92,18 +112,30 @@
                 </fieldset>
 
                 <div class="grid gap-3 sm:grid-cols-2" data-fb-teks hidden>
-                    <div>
+                    <div data-fb-isian="nama" hidden>
                         <label for="fb-nama" class="label">Nama kamu</label>
-                        <input id="fb-nama" type="text" class="input-pop" maxlength="40" autocomplete="given-name" placeholder="Contoh: Nayla" data-fb-nama>
+                        <input id="fb-nama" type="text" class="input-pop" maxlength="40" autocomplete="given-name" placeholder="Contoh: Nayla" data-fb-input="nama">
                     </div>
-                    <div>
+                    <div data-fb-isian="kampus" hidden>
                         <label for="fb-kampus" class="label">Kampus impian</label>
-                        <input id="fb-kampus" type="text" class="input-pop" maxlength="60" list="fb-daftar-kampus" placeholder="Ketik atau pilih" data-fb-kampus>
+                        <input id="fb-kampus" type="text" class="input-pop" maxlength="60" list="fb-daftar-kampus" placeholder="Ketik atau pilih" data-fb-input="kampus">
                         <datalist id="fb-daftar-kampus">
                             @foreach ($kampus->sortBy('nama') as $k)
                                 <option value="{{ $k->nama }}">
                             @endforeach
                         </datalist>
+                    </div>
+                    <div data-fb-isian="jurusan" hidden>
+                        <label for="fb-jurusan" class="label">Jurusan impian</label>
+                        <input id="fb-jurusan" type="text" class="input-pop" maxlength="50" placeholder="Contoh: Kedokteran" data-fb-input="jurusan">
+                    </div>
+                    <div class="sm:col-span-2" data-fb-isian="harapan" hidden>
+                        <label for="fb-harapan" class="label">Harapanmu untuk masa depan</label>
+                        <textarea id="fb-harapan" class="input-pop py-2.5" rows="2" maxlength="90" placeholder="Contoh: Lolos SNBP di kampus impian dan bikin orang tua bangga" data-fb-input="harapan"></textarea>
+                    </div>
+                    <div class="sm:col-span-2" data-fb-isian="geng" hidden>
+                        <label for="fb-geng" class="label">Nama geng atau kelas</label>
+                        <input id="fb-geng" type="text" class="input-pop" maxlength="40" placeholder="Contoh: XII IPA 2" data-fb-input="geng">
                     </div>
                 </div>
 

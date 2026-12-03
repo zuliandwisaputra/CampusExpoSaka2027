@@ -23,7 +23,7 @@
             @if ($bph->isNotEmpty())
                 <div class="flex flex-col gap-3 pt-2">
                     <h3 class="font-display text-2xl font-bold" data-reveal>Sekretaris &amp; bendahara</h3>
-                    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <div class="grid grid-cols-2 gap-x-3 gap-y-4 lg:grid-cols-4 lg:gap-x-4">
                         @foreach ($bph as $a)
                             @include('partials.kartu-bph', ['a' => $a])
                         @endforeach
