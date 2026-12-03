@@ -108,6 +108,8 @@ npm run build
 php artisan optimize:clear
 ```
 
+Jangan lewatkan `npm run build`: folder `public/build` tidak ikut tersimpan di Git, jadi tanpa langkah ini tampilan baru memakai CSS dan JavaScript lama. Cirinya: warna sebagian kartu hilang, sudut kartu lancip, gambar tampil terlalu besar dan menimpa teks, atau fotobooth tidak jalan. Setelah build, muat ulang halaman dengan Ctrl+F5.
+
 `php artisan migrate` menambahkan BPH, rundown dua hari, tanggal 13–14 Januari 2027, dan FAQ baru ke database yang sudah ada **tanpa menghapus** data yang sudah diisi panitia: anggota yang sudah ada tidak digandakan, rundown hanya diisi kalau jadwal masih kosong, dan jawaban FAQ atau deskripsi yang sudah diubah panitia tidak ditimpa.
 
 ### Foto dummy
