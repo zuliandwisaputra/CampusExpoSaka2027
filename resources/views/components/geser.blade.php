@@ -20,7 +20,7 @@
             </button>
         </div>
         @if ($semua)
-            <button type="button" class="min-h-11 shrink-0 text-sm font-semibold text-zaitun hover:underline" data-geser-semua data-geser-ringkas aria-controls="{{ $id }}" hidden>
+            <button type="button" class="min-h-11 shrink-0 text-sm font-extrabold text-magenta-tua underline decoration-2 underline-offset-2 hover:text-tinta" data-geser-semua data-geser-ringkas aria-controls="{{ $id }}" hidden>
                 Tampilkan ringkas
             </button>
         @endif
@@ -31,7 +31,7 @@
     </div>
 
     @if ($semua)
-        <button type="button" class="tombol-garis self-center" data-geser-semua data-geser-semua-bawah aria-controls="{{ $id }}" aria-expanded="false" hidden>
+        <button type="button" class="tombol-putih self-center" data-geser-semua data-geser-semua-bawah aria-controls="{{ $id }}" aria-expanded="false" hidden>
             <span data-geser-semua-teks data-awal="{{ $semua }}">{{ $semua }}</span>
             <x-ikon name="kanan" class="size-4 rotate-90 transition-transform duration-200" data-geser-semua-ikon />
         </button>

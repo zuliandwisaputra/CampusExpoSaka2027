@@ -61,7 +61,7 @@
                                 <span class="inline-flex items-center gap-1 rounded-full bg-krem-tua px-2 py-0.5 text-[11px] font-semibold text-redup"><x-ikon name="sembunyi" class="size-3" /> Disembunyikan</span>
                             @endunless
                         </p>
-                        <p class="truncate text-[13px] text-redup">{{ $a->jabatan }} · {{ $a->divisi?->nama }} · {{ $a->kampus?->nama }}</p>
+                        <p class="truncate text-[13px] text-redup">{{ $a->jabatan }} · {{ $a->divisi?->nama }} · {{ $a->kampus?->nama ?? 'Kampus belum diketahui' }}</p>
                         @if ($a->data_belum_lengkap)
                             <p class="text-xs text-mauve-tua">Belum ada {{ implode(', ', $a->data_belum_lengkap) }}</p>
                         @endif

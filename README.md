@@ -1,8 +1,8 @@
 # Website Campus Expo SMAN 1 Kandanghaur 2027
 
-Pusat informasi Campus Expo SMA Negeri 1 Kandanghaur (Senin, 18 Januari 2027): siswa bisa melihat kampus yang hadir, alumni yang mewakilinya, dan jadwal acara langsung dari HP. Semua konten diubah lewat panel admin, tanpa menyentuh kode.
+Pusat informasi Campus Expo SMA Negeri 1 Kandanghaur (Rabu–Kamis, 13–14 Januari 2027), tema **CAMPUSCAPE: Explore the Landscape of Your Future** dengan konsep *Secret Garden*. Siswa bisa melihat konsep acara, rundown dua hari, kampus yang hadir, alumni yang mewakilinya, dan membuat foto Instagram Story di fotobooth, langsung dari HP. Semua konten diubah lewat panel admin, tanpa menyentuh kode.
 
-Tampilan memakai **Opsi A · Lanskap** (dipilih panitia), disusun dengan skill UI UX Pro Max: gaya *Nature Distilled*, font Playfair Display + Inter, warna krem, zaitun, dan rose dari kop surat panitia.
+Tampilan disusun dengan skill UI UX Pro Max untuk audiens siswa SMA di HP: gaya *Neubrutalism* yang fun (garis tegas, bayangan keras, stiker miring) dengan hiasan bintang, bunga, dan daun, font **Fredoka** (judul) + **Nunito** (isi), dan tiga warna logo Campus Expo: hijau zaitun `#4B5425`, magenta `#C35077`, dan oranye `#F7921C` (plus pink muda `#FEB6C1`). Tidak ada animasi hiasan yang berjalan terus-menerus, jadi tetap ringan di HP kelas bawah.
 
 ## Fitur versi 1
 
@@ -10,7 +10,11 @@ Situs publik berbentuk **one page**: semua bagian ada di satu halaman dan menu d
 
 | Situs publik (tanpa login, satu halaman) | Panel admin (`/admin`) |
 | --- | --- |
-| Beranda: foto sekolah, hitung mundur, ringkasan angka. Setelah acara lewat, hitung mundur diganti foto dokumentasi. | Dashboard dengan penanda data yang belum lengkap |
+| Beranda: logo Campus Expo di "gerbang taman", tema CAMPUSCAPE, hitung mundur ke hari pertama. Selama hari H tampil "sedang berlangsung" (hari ke-1/ke-2), setelah hari terakhir diganti foto dokumentasi. | Dashboard dengan penanda data yang belum lengkap |
+| Konsep acara: Secret Garden, lima keseruan (Campscape Goes to Class, Future Horizon, Campscape Booth, Seeds of Hope, Campscape Talks), dan tujuan acara | Jadwal per tanggal (rundown dua hari) |
+| Jadwal: rundown dua hari dalam tab "Hari 1 / Hari 2" (otomatis membuka hari ini saat hari H), acara utama ditandai | Pengaturan: tanggal mulai dan selesai acara |
+| Panitia: kartu khusus Project Officer dan Vice Project Officer, kartu sekretaris dan bendahara, lalu semua anggota dan divisi | Anggota boleh tanpa kampus ("Belum diketahui") |
+| Fotobooth: tiga bingkai (Secret Garden, Photo Strip, Future Pass), kamera dengan hitung mundur atau foto dari galeri, hasil 1080 × 1920 (9:16) untuk Instagram Story | |
 | Pengumuman: kartu digeser ke samping, isi lengkap terbuka di pop-up | Anggota: tambah, ubah, hapus, cari, filter, upload foto, tampil/sembunyi |
 | Kampus: cari, filter jenis (PTN, PTS, Politeknik; kampus kedinasan seperti Poltek PU, Poltekkes, dan Poltekesos masuk Politeknik) dan provinsi tanpa memuat ulang halaman. Ketuk kartu untuk membuka detail di pop-up: profil, jurusan, jalur masuk, biaya, beasiswa, link resmi, alumni, tombol bagikan ke WhatsApp | Kampus dan jurusan |
 | Anggota: cari, filter kampus dan divisi; kartu dengan ikon Instagram/LinkedIn (muncul hanya kalau diisi) | Divisi, Jadwal, Pengumuman (draf/terbit, sematkan), Galeri (upload banyak foto), FAQ |
@@ -31,7 +35,8 @@ Pop-up punya alamat sendiri, jadi bisa dibagikan: `/#kampus/politeknik-negeri-in
 ## Teknologi
 
 - Laravel 13 (PHP 8.3+), MySQL/MariaDB di hosting (SQLite boleh untuk lokal)
-- Blade + Tailwind CSS 4 via Vite, font di-host sendiri (tidak bergantung Google Fonts saat hari H)
+- Blade + Tailwind CSS 4 via Vite, font Fredoka dan Nunito di-host sendiri (tidak bergantung Google Fonts saat hari H)
+- Fotobooth memakai `<canvas>` di browser pengunjung (`resources/js/fotobooth.js`, ±6 KB gzip) yang baru diunduh saat fotobooth dibuka. Foto tidak pernah dikirim ke server.
 - Foto dikecilkan dan dikompres ke WebP saat upload memakai ekstensi GD bawaan PHP
 - Data halaman publik di-cache dan otomatis segar setiap kali admin mengubah data
 - Animasi masuk dan animasi saat scrolling yang ringan, otomatis mati kalau HP pengunjung memakai mode "kurangi gerakan"
@@ -85,29 +90,54 @@ Buka `http://localhost:8000` untuk situs dan `http://localhost:8000/admin` untuk
 
 `php artisan migrate --seed` mengisi:
 
-- **6 divisi, 31 kampus, dan 83 anggota** dari dokumen "Pengumuman Panitia Pelaksana" (`database/data/panitia.php`). Jurusan, angkatan, foto, Instagram, dan LinkedIn belum ada di dokumen itu, jadi masih kosong dan ditandai di dashboard.
-- Pengaturan acara, pengumuman susunan panitia, FAQ dasar, dan 2 album galeri berisi foto dummy.
+- **Badan Pengurus Harian + 6 divisi, 31 kampus, dan 89 anggota** (`database/data/panitia.php`): Project Officer, Vice Project Officer, dua sekretaris, dua bendahara, lalu panitia dari dokumen "Pengumuman Panitia Pelaksana". Jurusan, angkatan, foto, Instagram, dan LinkedIn belum ada, jadi masih kosong dan ditandai di dashboard. Kampus Bendahara 2 belum diketahui, jadi dikosongkan.
+- **Rundown kasar dua hari** (`database/data/rundown.php`): 20 acara hari Rabu dan 20 acara hari Kamis.
+- Pengaturan acara, pengumuman susunan panitia, FAQ (`database/data/faq.php`), dan 2 album galeri berisi foto dummy.
 - Akun super admin dari `.env`.
 
-Rundown belum diisi karena jam acara belum diputuskan. Untuk mencoba tampilan bagian Jadwal di komputer lokal saja:
+Jabatan menentukan kartu dan urutan di halaman Panitia: **Project Officer** dan **Vice Project Officer** mendapat kartu pimpinan, **Sekretaris …** dan **Bendahara …** kartu pengurus harian, lalu **Ketua Divisi** dan **Anggota**. Pilihan jabatan ini muncul sebagai saran saat mengetik di form anggota.
+
+### Memperbarui website yang sudah terpasang
+
+Setelah menarik kode terbaru (misalnya **Pull origin** di GitHub Desktop), jalankan:
 
 ```bash
-php artisan db:seed --class=JadwalContohSeeder
+npm install
+php artisan migrate
+npm run build
+php artisan optimize:clear
 ```
+
+`php artisan migrate` menambahkan BPH, rundown dua hari, tanggal 13–14 Januari 2027, dan FAQ baru ke database yang sudah ada **tanpa menghapus** data yang sudah diisi panitia: anggota yang sudah ada tidak digandakan, rundown hanya diisi kalau jadwal masih kosong, dan jawaban FAQ atau deskripsi yang sudah diubah panitia tidak ditimpa.
 
 ### Foto dummy
 
-Semua tempat gambar memakai foto dummy di `public/images/dummy/` sampai foto asli diunggah lewat panel admin:
+Semua tempat gambar memakai ilustrasi dummy di `public/images/dummy/` sampai foto asli diunggah lewat panel admin:
 
 | File | Dipakai di | Ukuran |
 | --- | --- | --- |
-| `foto-sekolah.jpg` | Beranda paling atas | 1920 × 1080 |
-| `foto-anggota.jpg` | Kartu anggota | 600 × 600 |
+| `foto-anggota.jpg` | Kartu anggota dan pimpinan | 600 × 600 |
 | `logo-kampus.png` | Kartu dan detail kampus | 400 × 400 |
 | `foto-galeri.jpg` | Galeri | 1200 × 900 |
-| `pratinjau-link.jpg` | Pratinjau saat link dibagikan ke WhatsApp | 1200 × 630 |
 
-Untuk mengganti `pratinjau-link.jpg` dengan desain asli, timpa file itu dengan gambar 1200 × 630 px.
+### Logo dan gambar brand
+
+Logo resmi dan gambar turunannya ada di `public/images/brand/`:
+
+| File | Dipakai di |
+| --- | --- |
+| `logo-campus-expo.webp` / `.png` | Hero beranda / bingkai fotobooth |
+| `logo-mark.webp` | Header dan footer (logo tanpa tulisan) |
+| `pratinjau-link.jpg` (1200 × 630) | Pratinjau saat link dibagikan ke WhatsApp |
+| `fotobooth-taman.webp`, `-strip.webp`, `-pass.webp` | Contoh bingkai di bagian Fotobooth |
+
+Favicon ada di `public/favicon.ico` dan `public/apple-touch-icon.png`.
+
+### Fotobooth
+
+Tombol **Fotobooth** di header membuka jendela fotobooth (alamatnya `/#fotobooth/mulai`, bisa dibagikan atau dijadikan QR code di booth). Pengunjung memilih bingkai, mengambil foto dengan kamera (hitung mundur 3 detik; bingkai Photo Strip mengambil 3 foto) atau memilih dari galeri, lalu menyimpan hasil JPEG 1080 × 1920 piksel. Di HP yang mendukung, tombol **Bagikan** langsung membuka menu share (Instagram, WhatsApp). Tanggal, lokasi, dan akun Instagram di bingkai diambil dari Pengaturan acara.
+
+Browser hanya mengizinkan kamera di situs **HTTPS** (atau `localhost`). Saat mencoba di Laragon lewat alamat seperti `http://campus-expo.test`, kamera tidak bisa dibuka, tapi **Pilih dari galeri** tetap jalan. Di hosting, aktifkan SSL supaya kamera berfungsi.
 
 ### Batas upload foto 7 MB
 
@@ -172,13 +202,15 @@ Setiap kali mengubah file `.env` atau kode di server, jalankan ulang perintah ca
 php artisan test
 ```
 
-Tes memeriksa semua bagian di halaman one page, pengalihan alamat lama, pop-up detail kampus, bagian lokasi, privasi (nomor HP tidak tampil, anggota tersembunyi tidak muncul), escape isi pengumuman, dua role dan batasannya, batas percobaan login, validasi Instagram/LinkedIn/foto (sampai 7 MB), kompres foto ke WebP, dan thumbnail galeri.
+Tes memeriksa semua bagian di halaman one page, kartu Project Officer/Vice Project Officer dan urutan jabatan, rundown dua hari dalam tab, label tanggal, status hitung mundur/sedang berlangsung/dokumentasi, fotobooth, migration untuk website yang sudah terpasang, anggota tanpa kampus, pengalihan alamat lama, pop-up detail kampus, bagian lokasi, privasi (nomor HP tidak tampil, anggota tersembunyi tidak muncul), escape isi pengumuman, dua role dan batasannya, batas percobaan login, validasi Instagram/LinkedIn/foto (sampai 7 MB), kompres foto ke WebP, dan thumbnail galeri.
 
 ## Masih perlu diputuskan panitia
 
-- Jam mulai dan selesai acara (isi di Pengaturan acara; hitung mundur sementara menuju 07.00 WIB)
+- Tanggal pasti hari H (sementara Rabu–Kamis, 13–14 Januari 2027) dan jam rundown final; keduanya bisa diubah di Pengaturan acara dan menu Jadwal
+- Kampus Luna Apriliani (Bendahara 2)
+- Nama lengkap "Tri Ayu Ningsih" (di gambar susunan BPH tertulis "Tri ayu Lestari")
 - Koordinat SMAN 1 Kandanghaur untuk peta (sementara memakai pencarian nama sekolah)
-- Foto sekolah untuk beranda, logo kampus, dan foto anggota
+- Logo kampus dan foto anggota
 - Jurusan, angkatan, Instagram, dan LinkedIn tiap anggota (target lengkap H-7, 11 Januari 2027)
 - Profil, jurusan, jalur masuk, biaya, dan beasiswa tiap kampus
 - Kota dan provinsi "Universitas Muhammadiyah Indonesia" (nama sesuai dokumen panitia)

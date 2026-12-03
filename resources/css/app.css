@@ -1,39 +1,58 @@
-@import '@fontsource-variable/inter';
-@import '@fontsource-variable/playfair-display';
-@import '@fontsource-variable/playfair-display/wght-italic.css';
+@import '@fontsource-variable/fredoka';
+@import '@fontsource-variable/nunito';
 @import 'tailwindcss';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
 /*
- * Token desain "Opsi A · Lanskap" (dipilih panitia).
- * Hasil skill UI UX Pro Max: gaya Nature Distilled, font Playfair Display + Inter.
- * Semua pasangan teks/latar di bawah sudah dicek minimal 4.5:1.
+ * Desain "Campuscape · Secret Garden" (revisi besar, warna dari logo Campus Expo 2027).
+ * Hasil skill UI UX Pro Max: gaya Neubrutalism yang ceria (garis tegas, bayangan keras tanpa blur,
+ * ringan di HP) + hiasan bentuk ala Memphis untuk promosi acara, font Fredoka + Nunito
+ * (pasangan "Playful Creative", bulat seperti tulisan di logo). Tidak ada animasi hias yang berputar terus.
+ * Warna: zaitun (topi toga), magenta (tulisan logo), oranye (tiga bintang), pink muda (buku).
+ * Pasangan teks/latar sudah dicek minimal 4.5:1 (teks besar minimal 3:1).
  */
 @theme {
-    --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
-    --font-serif: 'Playfair Display Variable', Georgia, serif;
+    --font-sans: 'Nunito Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Fredoka Variable', 'Nunito Variable', ui-rounded, system-ui, sans-serif;
+    --font-serif: var(--font-display);
 
-    --color-krem: #F6F2E9;
-    --color-krem-tua: #EFE9DA;
-    --color-garis: #E4DCC8;
-    --color-garis-tua: #D8CFB8;
-    --color-foto: #DCD3BC;
+    --color-krem: #FFF8EC;
+    --color-krem-tua: #F8EDD8;
+    --color-garis: #EADFC8;
+    --color-garis-tua: #D9CBAE;
+    --color-foto: #EDE3CF;
 
-    --color-tinta: #2A2A1E;
-    --color-redup: #5E5B48;
+    --color-tinta: #1F2410;
+    --color-redup: #565A3E;
 
-    --color-zaitun: #5C5A2C;
-    --color-zaitun-gelap: #3E3C1C;
-    --color-zaitun-tua: #3E4720;
-    --color-zaitun-brand: #948A4E;
+    /* Zaitun = hijau topi toga di logo. */
+    --color-zaitun: #4B5425;
+    --color-zaitun-gelap: #363D19;
+    --color-zaitun-tua: #2A3012;
+    --color-zaitun-brand: #878344;
+    --color-zaitun-muda: #E9EBC6;
 
-    --color-rose: #E0A8AE;
-    --color-rose-muda: #F7E3E5;
-    --color-rose-terang: #F2CFD3;
-    --color-mauve: #A65F5F;
-    --color-mauve-tua: #7A3E44;
+    /* Magenta = warna tulisan "CAMPUS EXPO 2027". Untuk teks kecil dan tombol pakai magenta-tua. */
+    --color-magenta: #C35077;
+    --color-magenta-tua: #A63D63;
+
+    /* Oranye = tiga bintang di logo. Teks oranye di atas krem pakai oranye-tua. */
+    --color-oranye: #F7921C;
+    --color-oranye-muda: #FFE2BF;
+    --color-oranye-tua: #A35500;
+
+    --color-rose: #FEB6C1;
+    --color-rose-muda: #FFE3E8;
+    --color-rose-terang: #FFCDD6;
+    --color-mauve: #A63D63;
+    --color-mauve-tua: #852F4F;
+
+    /* Bayangan keras ala stiker (tanpa blur, ringan dirender). */
+    --shadow-pop-sm: 2px 2px 0 0 var(--color-tinta);
+    --shadow-pop: 4px 4px 0 0 var(--color-tinta);
+    --shadow-pop-lg: 6px 6px 0 0 var(--color-tinta);
 }
 
 @layer base {
@@ -91,29 +110,64 @@
     @apply tombol border border-[#E8C4C4] bg-white text-mauve-tua hover:bg-rose-muda;
 }
 
+/* Tombol situs publik: pil bergaris tegas dengan bayangan keras, "tertekan" saat diketuk. */
+@utility tombol-pop {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-tinta px-5 font-display text-[17px] font-semibold whitespace-nowrap shadow-pop transition-[translate,box-shadow,background-color] duration-150 hover:-translate-y-0.5 hover:shadow-pop-lg active:translate-x-[3px] active:translate-y-[3px] active:shadow-none;
+}
+
+@utility tombol-magenta {
+    @apply tombol-pop bg-magenta-tua text-white hover:bg-mauve-tua;
+}
+
+@utility tombol-oranye {
+    @apply tombol-pop bg-oranye text-tinta hover:bg-[#FFA43D];
+}
+
+@utility tombol-putih {
+    @apply tombol-pop bg-white text-tinta hover:bg-krem-tua;
+}
+
+@utility tombol-hijau {
+    @apply tombol-pop bg-zaitun text-white hover:bg-zaitun-gelap;
+}
+
 @layer components {
     .wadah {
         @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
     }
 
     .judul-bagian {
-        @apply font-serif text-2xl font-semibold sm:text-3xl;
+        @apply font-display text-[34px] leading-[1.05] font-bold tracking-tight text-balance sm:text-5xl;
+    }
+
+    /* Label kecil di atas judul bagian, seperti stiker yang ditempel miring. */
+    .label-stiker {
+        @apply inline-flex -rotate-2 items-center gap-1.5 self-start rounded-full border-2 border-tinta bg-oranye px-3 py-1 font-display text-[13px] font-semibold tracking-wider text-tinta uppercase shadow-pop-sm;
     }
 
     .kartu {
         @apply rounded-2xl border border-garis bg-white;
     }
 
+    /* Kartu situs publik. */
+    .kartu-pop {
+        @apply rounded-3xl border-2 border-tinta bg-white shadow-pop;
+    }
+
     .chip {
-        @apply inline-flex min-h-10 items-center rounded-full border border-garis-tua bg-white px-4 text-sm whitespace-nowrap text-tinta transition-colors duration-200 hover:bg-krem-tua;
+        @apply inline-flex min-h-10 items-center rounded-full border-2 border-tinta bg-white px-4 text-sm font-semibold whitespace-nowrap text-tinta transition-colors duration-200 hover:bg-krem-tua;
     }
 
     .chip-aktif {
-        @apply border-zaitun bg-zaitun font-semibold text-white hover:bg-zaitun-gelap;
+        @apply bg-zaitun text-white hover:bg-zaitun-gelap;
     }
 
     .input {
         @apply block min-h-12 w-full rounded-2xl border border-garis-tua bg-white px-4 text-base text-tinta placeholder:text-redup focus:border-zaitun focus:outline-none;
+    }
+
+    .input-pop {
+        @apply block min-h-12 w-full rounded-2xl border-2 border-tinta bg-white px-4 text-base font-semibold text-tinta shadow-pop-sm placeholder:font-normal placeholder:text-redup;
     }
 
     .label {
@@ -142,6 +196,12 @@
 
     .isi-teks > :last-child {
         @apply mb-0;
+    }
+
+    /* Pola titik-titik halus untuk latar bagian (CSS saja, tanpa gambar). */
+    .latar-titik {
+        background-image: radial-gradient(rgb(31 36 16 / 0.09) 1.2px, transparent 1.3px);
+        background-size: 18px 18px;
     }
 }
 
@@ -196,7 +256,8 @@ html.tanpa-animasi [data-reveal] {
 }
 
 .denyut {
-    animation: denyut 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    /* Berdenyut beberapa kali saja, bukan terus-menerus (hemat baterai, tidak mengganggu). */
+    animation: denyut 1.8s cubic-bezier(0.22, 1, 0.36, 1) 1s 5;
 }
 
 /* Pin peta jatuh ke titik sekolah saat bagian lokasi muncul (hanya transform + opacity, ringan). */
@@ -225,16 +286,12 @@ html.tanpa-animasi [data-reveal] .peta-pin {
     }
 }
 
-[data-paralaks] {
-    will-change: transform;
-}
-
 [data-header] {
     transition: box-shadow 0.2s ease-out;
 }
 
 [data-header].menggulir {
-    box-shadow: 0 6px 18px -10px rgb(62 60 28 / 0.35);
+    box-shadow: 0 3px 0 0 rgb(31 36 16 / 0.12);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -270,11 +327,11 @@ html.tanpa-animasi [data-reveal] .peta-pin {
     grid-auto-columns: var(--kolom, 85%);
     gap: var(--jarak);
     margin-inline: calc(var(--tepi) * -1);
-    padding: 0.25rem var(--tepi) 0.75rem;
+    padding: 0.25rem var(--tepi) 1rem;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: thin;
-    scrollbar-color: var(--color-garis-tua) transparent;
+    scrollbar-color: var(--color-zaitun-brand) transparent;
 }
 
 .geser-jalur > * {
@@ -372,12 +429,20 @@ html.tanpa-animasi [data-reveal] .peta-pin {
     width: 2.75rem;
     height: 2.75rem;
     border-radius: 9999px;
-    border: 1px solid var(--color-garis-tua);
+    border: 2px solid var(--color-tinta);
     background-color: #fff;
-    color: var(--color-zaitun);
+    color: var(--color-tinta);
+    box-shadow: var(--shadow-pop-sm);
     transition:
         background-color 0.2s,
-        opacity 0.2s;
+        opacity 0.2s,
+        translate 0.15s,
+        box-shadow 0.15s;
+}
+
+.tombol-geser:active:not([aria-disabled='true']) {
+    translate: 2px 2px;
+    box-shadow: none;
 }
 
 .tombol-geser:hover {
@@ -387,6 +452,7 @@ html.tanpa-animasi [data-reveal] .peta-pin {
 .tombol-geser[aria-disabled='true'] {
     opacity: 0.35;
     cursor: default;
+    box-shadow: none;
 }
 
 .tombol-geser[aria-disabled='true']:hover {
@@ -418,7 +484,7 @@ html.tanpa-animasi [data-reveal] .peta-pin {
 /* Menu header menandai bagian yang sedang dibaca. */
 [data-nav][aria-current='true'] {
     background-color: var(--color-zaitun);
-    border-color: var(--color-zaitun);
+    border-color: var(--color-tinta);
     color: #fff;
 }
 
@@ -429,16 +495,16 @@ dialog.dialog {
     max-width: 720px;
     max-height: 88dvh;
     padding: 0;
-    border: 0;
-    border-radius: 24px;
+    border: 2px solid var(--color-tinta);
+    border-radius: 28px;
     background: #fff;
     color: var(--color-tinta);
-    box-shadow: 0 24px 60px -20px rgb(42 42 30 / 0.45);
+    box-shadow: var(--shadow-pop-lg);
     overflow: hidden;
 }
 
 dialog.dialog::backdrop {
-    background: rgb(42 42 30 / 0.55);
+    background: rgb(31 36 16 / 0.6);
 }
 
 dialog.dialog[open] {
@@ -462,7 +528,9 @@ dialog.dialog[open] {
         width: 100%;
         max-width: 100%;
         max-height: 90dvh;
-        border-radius: 24px 24px 0 0;
+        border-width: 2px 0 0;
+        border-radius: 28px 28px 0 0;
+        box-shadow: none;
     }
 }
 
@@ -472,6 +540,238 @@ html:has(dialog[open]) {
 
 @media (prefers-reduced-motion: reduce) {
     dialog.dialog[open] {
+        animation: none;
+    }
+}
+
+/* ---------- Campuscape: hero, tab jadwal, fotobooth ---------- */
+
+/* Judul "Campuscape" seperti huruf stiker: bayangan keras warna tinta. */
+.judul-hero {
+    text-shadow: 3px 3px 0 var(--color-tinta);
+}
+
+@media (min-width: 40rem) {
+    .judul-hero {
+        text-shadow: 5px 5px 0 var(--color-tinta);
+    }
+}
+
+/* Tab hari di bagian Jadwal. */
+.tab-hari[aria-selected='true'] {
+    background-color: var(--color-zaitun);
+    color: var(--color-krem);
+    box-shadow: var(--shadow-pop);
+}
+
+.tab-hari[aria-selected='false']:hover {
+    background-color: var(--color-zaitun-muda);
+}
+
+/* Jendela fotobooth: layar penuh di HP, dua kolom di layar lebar. */
+dialog.dialog-fotobooth {
+    width: min(100% - 32px, 1000px);
+    max-width: 1000px;
+    height: min(92dvh, 860px);
+    max-height: 92dvh;
+    display: none;
+    flex-direction: column;
+    background: var(--color-krem);
+}
+
+dialog.dialog-fotobooth[open] {
+    display: flex;
+}
+
+.fb-isi {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: grid;
+    /* max-content: baris pratinjau tidak boleh menyusut (panggung memakai overflow: hidden,
+       yang membuat batas minimum baris grid jadi 0 dan pratinjau terpotong). */
+    grid-auto-rows: max-content;
+    gap: 1.25rem;
+    padding: 1rem;
+    align-content: start;
+}
+
+/* Di HP tombol aksi (kamera/galeri, jepret, simpan) menempel di bawah supaya selalu terjangkau. */
+@media (max-width: 51.99rem) {
+    .fb-kontrol [data-fb-aksi] {
+        position: sticky;
+        /* -1rem: sticky menghitung dari tepi dalam padding .fb-isi, jadi ditarik supaya rapat ke bawah. */
+        bottom: -1rem;
+        z-index: 2;
+        margin: 0 -1rem;
+        padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+        border-top: 2px solid var(--color-tinta);
+        background: var(--color-krem);
+    }
+
+    .fb-kontrol [data-fb-aksi][hidden] {
+        display: none;
+    }
+}
+
+.fb-panggung {
+    position: relative;
+    justify-self: center;
+    border: 2px solid var(--color-tinta);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: var(--shadow-pop);
+    background: var(--color-krem-tua);
+    line-height: 0;
+}
+
+.fb-kanvas {
+    display: block;
+    height: min(52dvh, (100vw - 2rem - 4px) * 16 / 9);
+    width: auto;
+    aspect-ratio: 9 / 16;
+}
+
+.fb-video {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.fb-kontrol {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.fb-hitung {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+    font-size: 7rem;
+    font-weight: 700;
+    line-height: 1;
+    color: #fff;
+    text-shadow: 5px 5px 0 var(--color-tinta);
+    background: rgb(31 36 16 / 0.18);
+}
+
+.fb-hitung[hidden] {
+    display: none;
+}
+
+.fb-kilat {
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.fb-kilat.nyala {
+    animation: kilat 0.45s ease-out;
+}
+
+@keyframes kilat {
+    from {
+        opacity: 0.9;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+.fb-pilihan-kotak {
+    display: flex;
+    min-height: 3.5rem;
+    align-items: center;
+    gap: 0.6rem;
+    border: 2px solid var(--color-tinta);
+    border-radius: 16px;
+    background: #fff;
+    padding: 0.5rem 0.6rem;
+    cursor: pointer;
+    transition:
+        background-color 0.15s,
+        box-shadow 0.15s;
+}
+
+.fb-pilihan input:checked + .fb-pilihan-kotak {
+    background: var(--color-oranye-muda);
+    box-shadow: var(--shadow-pop-sm);
+}
+
+.fb-pilihan input:focus-visible + .fb-pilihan-kotak {
+    outline: 3px solid var(--color-mauve);
+    outline-offset: 2px;
+}
+
+/* Tombol jepret bulat besar seperti kamera. */
+.fb-jepret {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 4.75rem;
+    height: 4.75rem;
+    border-radius: 9999px;
+    border: 3px solid var(--color-tinta);
+    background: #fff;
+    box-shadow: var(--shadow-pop);
+    transition:
+        translate 0.15s,
+        box-shadow 0.15s;
+}
+
+.fb-jepret span {
+    width: 3.4rem;
+    height: 3.4rem;
+    border-radius: 9999px;
+    border: 2px solid var(--color-tinta);
+    background: var(--color-magenta);
+}
+
+.fb-jepret:active:not(:disabled) {
+    translate: 3px 3px;
+    box-shadow: none;
+}
+
+.fb-jepret:disabled {
+    opacity: 0.5;
+}
+
+@media (max-width: 639px) {
+    dialog.dialog-fotobooth {
+        margin: 0;
+        width: 100%;
+        max-width: 100%;
+        height: 100dvh;
+        max-height: 100dvh;
+        border: 0;
+        border-radius: 0;
+    }
+}
+
+@media (min-width: 52rem) {
+    .fb-isi {
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: start;
+        padding: 1.5rem;
+        gap: 1.75rem;
+    }
+
+    .fb-kanvas {
+        height: min(calc(92dvh - 9rem), 700px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fb-kilat.nyala {
         animation: none;
     }
 }

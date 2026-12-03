@@ -3,12 +3,11 @@
 namespace App\Models;
 
 use App\Models\Concerns\FlushesPublicCache;
-use App\Support\Media;
 use App\Support\PublicCache;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
-/** Pengaturan acara dalam bentuk kunci–nilai (nama acara, tanggal, lokasi, foto beranda, kontak). */
+/** Pengaturan acara dalam bentuk kunci–nilai (nama acara, tanggal, lokasi, kontak, sosmed). */
 class Pengaturan extends Model
 {
     use FlushesPublicCache;
@@ -16,15 +15,15 @@ class Pengaturan extends Model
     public const DEFAULTS = [
         'nama_acara' => 'Campus Expo SMAN 1 Kandanghaur 2027',
         'tagline' => 'Explore the Landscape of Your Future',
-        'deskripsi' => 'Kumpul alumni SMAN 1 Kandanghaur dari berbagai kampus dengan sesi tanya jawab seputar kampus, tanpa stand. Tanya langsung soal jurusan, jalur masuk, dan kehidupan kuliah.',
-        'tanggal_acara' => '2027-01-18',
-        'jam_mulai' => '',
+        'deskripsi' => 'Jelajahi dunia kampus bareng alumni SMAN 1 Kandanghaur: talkshow, sharing session, parade kampus, dan booth interaktif berhadiah. Temukan jurusan dan kampus yang cocok untuk masa depanmu.',
+        'tanggal_acara' => '2027-01-13',
+        'tanggal_selesai' => '2027-01-14',
+        'jam_mulai' => '07:45',
         'jam_selesai' => '',
         'lokasi' => 'SMA Negeri 1 Kandanghaur',
         'alamat' => 'Jl. Pantura Karanganyar, Kec. Kandanghaur, Kab. Indramayu, Jawa Barat 45254',
         'peta_lokasi' => 'SMA Negeri 1 Kandanghaur, Indramayu',
         'penyelenggara' => 'Ikatan Keluarga Alumni SMA Negeri 1 Kandanghaur',
-        'foto_beranda' => '',
         'instagram' => 'campusexposaka_',
         'tiktok' => 'campusexposaka_',
         'email' => 'campusexposman1kandanghaur@gmail.com',
@@ -79,11 +78,51 @@ class Pengaturan extends Model
         return Carbon::parse("{$tanggal} {$jam}", config('app.timezone'));
     }
 
+    public static function tanggalMulai(): Carbon
+    {
+        return Carbon::parse(self::ambil('tanggal_acara', self::DEFAULTS['tanggal_acara']), config('app.timezone'))->startOfDay();
+    }
+
+    /** Hari terakhir acara. Kosong atau lebih awal dari tanggal mulai → acara satu hari. */
+    public static function tanggalSelesai(): Carbon
+    {
+        $mulai = self::tanggalMulai();
+        $selesai = self::ambil('tanggal_selesai');
+
+        if (! $selesai) {
+            return $mulai->copy();
+        }
+
+        $selesai = Carbon::parse($selesai, config('app.timezone'))->startOfDay();
+
+        return $selesai->lessThan($mulai) ? $mulai->copy() : $selesai;
+    }
+
+    /**
+     * Tanggal acara untuk ditampilkan, misalnya "13–14 Januari 2027" atau "Rabu, 13 Januari 2027".
+     * $lengkap menambahkan nama hari ("Rabu–Kamis, 13–14 Januari 2027").
+     */
+    public static function labelTanggal(bool $lengkap = false): string
+    {
+        $mulai = self::tanggalMulai();
+        $selesai = self::tanggalSelesai();
+
+        if ($mulai->isSameDay($selesai)) {
+            return $mulai->translatedFormat($lengkap ? 'l, j F Y' : 'j F Y');
+        }
+
+        $hari = $lengkap ? $mulai->translatedFormat('l').'–'.$selesai->translatedFormat('l').', ' : '';
+
+        if ($mulai->isSameMonth($selesai)) {
+            return $hari.$mulai->format('j').'–'.$selesai->translatedFormat('j F Y');
+        }
+
+        return $hari.$mulai->translatedFormat('j F').' – '.$selesai->translatedFormat('j F Y');
+    }
+
     public static function acaraSudahLewat(): bool
     {
-        $tanggal = self::ambil('tanggal_acara', self::DEFAULTS['tanggal_acara']);
-
-        return now()->greaterThan(Carbon::parse($tanggal, config('app.timezone'))->endOfDay());
+        return now()->greaterThan(self::tanggalSelesai()->endOfDay());
     }
 
     /** Kata kunci atau koordinat lokasi untuk Google Maps (diatur di Pengaturan acara). */
@@ -128,10 +167,5 @@ class Pengaturan extends Model
     public static function petaArahUrl(): string
     {
         return 'https://www.google.com/maps/dir/?api=1&destination='.rawurlencode(self::petaKueri());
-    }
-
-    public static function fotoBerandaUrl(): string
-    {
-        return Media::url(self::ambil('foto_beranda'), 'sekolah');
     }
 }

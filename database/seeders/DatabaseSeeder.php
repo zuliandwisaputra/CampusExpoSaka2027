@@ -11,6 +11,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             PanitiaSeeder::class,
             KontenAwalSeeder::class,
+            RundownSeeder::class,
             AdminSeeder::class,
         ]);
     }

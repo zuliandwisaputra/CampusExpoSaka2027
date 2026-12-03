@@ -3,7 +3,7 @@
 @section('judul', 'Dashboard')
 
 @php
-    $label = ['foto' => 'foto', 'jurusan' => 'jurusan', 'angkatan' => 'angkatan'];
+    $label = ['foto' => 'foto', 'kampus' => 'kampus', 'jurusan' => 'jurusan', 'angkatan' => 'angkatan'];
     $user = auth()->user();
 @endphp
 

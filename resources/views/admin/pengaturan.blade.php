@@ -5,23 +5,24 @@
 @section('isi')
     <x-admin.judul judul="Pengaturan acara" pengantar="Dipakai untuk beranda, hitung mundur, footer, dan pratinjau link." />
 
-    <form method="post" enctype="multipart/form-data" action="{{ route('admin.pengaturan.update') }}" class="kartu flex max-w-3xl flex-col gap-5 p-5" data-lock>
+    <form method="post" action="{{ route('admin.pengaturan.update') }}" class="kartu flex max-w-3xl flex-col gap-5 p-5" data-lock>
         @csrf
         @method('PUT')
-
-        <x-admin.foto name="foto_beranda" label="Foto sekolah untuk beranda" :url="\App\Models\Pengaturan::fotoBerandaUrl()" :dummy="\App\Support\Media::isDummy($p['foto_beranda'] ?? null)"
-                      hapus="hapus_foto_beranda" rasio="aspect-video" lebar="w-full sm:w-72"
-                      help="Rasio 16:9, misalnya 1920 × 1080 px, maksimal {{ \App\Support\ImageUploader::batasMb() }} MB. Di HP sisi kiri dan kanan terpotong, jadi letakkan objek utama di tengah." />
 
         <x-admin.input name="nama_acara" label="Nama acara" :value="$p['nama_acara']" required maxlength="150" />
         <x-admin.input name="tagline" label="Tagline" :value="$p['tagline']" maxlength="150" />
         <x-admin.textarea name="deskripsi" label="Deskripsi singkat" :value="$p['deskripsi']" rows="3" maxlength="600"
                           help="Tampil di beranda dan sebagai deskripsi saat link dibagikan." />
 
-        <div class="grid gap-4 sm:grid-cols-3">
-            <x-admin.input name="tanggal_acara" label="Tanggal acara" type="date" :value="$p['tanggal_acara']" required />
-            <x-admin.input name="jam_mulai" label="Jam mulai" type="time" :value="$p['jam_mulai']" help="Kosong = hitung mundur ke 07.00." />
-            <x-admin.input name="jam_selesai" label="Jam selesai" type="time" :value="$p['jam_selesai']" />
+        <div class="grid gap-4 sm:grid-cols-2">
+            <x-admin.input name="tanggal_acara" label="Tanggal mulai acara" type="date" :value="$p['tanggal_acara']" required
+                           help="Hari pertama. Hitung mundur di beranda menuju tanggal ini." />
+            <x-admin.input name="tanggal_selesai" label="Tanggal selesai" type="date" :value="$p['tanggal_selesai']"
+                           help="Hari terakhir. Kosongkan kalau acara hanya sehari." />
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+            <x-admin.input name="jam_mulai" label="Jam mulai (hari pertama)" type="time" :value="$p['jam_mulai']" help="Kosong = hitung mundur ke 07.00." />
+            <x-admin.input name="jam_selesai" label="Jam selesai (hari terakhir)" type="time" :value="$p['jam_selesai']" />
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">

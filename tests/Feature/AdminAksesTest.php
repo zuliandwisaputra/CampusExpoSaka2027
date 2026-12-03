@@ -183,7 +183,37 @@ class AdminAksesTest extends TestCase
         $this->post('/admin/anggota', [...$dasar, 'linkedin' => 'https://linkedin.com/in/uji'])->assertSessionHasErrors('linkedin');
         $this->post('/admin/anggota', [...$dasar, 'foto' => UploadedFile::fake()->create('cv.pdf', 100, 'application/pdf')])->assertSessionHasErrors('foto');
         $this->post('/admin/anggota', [...$dasar, 'foto' => UploadedFile::fake()->image('besar.jpg')->size(8000)])->assertSessionHasErrors('foto');
-        $this->post('/admin/anggota', ['nama' => ''])->assertSessionHasErrors(['nama', 'kampus_id', 'divisi_id']);
+        $this->post('/admin/anggota', ['nama' => ''])->assertSessionHasErrors(['nama', 'divisi_id'])->assertSessionDoesntHaveErrors('kampus_id');
+        $this->post('/admin/anggota', [...$dasar, 'kampus_id' => 999999])->assertSessionHasErrors('kampus_id');
+    }
+
+    public function test_anggota_boleh_tanpa_kampus_dan_tanggal_acara_dua_hari(): void
+    {
+        $this->actingAs($this->super);
+
+        // Kampus belum diketahui (seperti Bendahara 2).
+        $this->post('/admin/anggota', ['nama' => 'Tanpa Kampus', 'divisi_id' => Divisi::first()->id, 'jabatan' => 'Anggota'])
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertDatabaseHas('anggota', ['nama' => 'Tanpa Kampus', 'kampus_id' => null]);
+        $this->get('/admin/anggota')->assertOk()->assertSee('Kampus belum diketahui');
+
+        $dasar = ['nama_acara' => 'Campus Expo', 'tanggal_acara' => '2027-01-13', 'lokasi' => 'SMA Negeri 1 Kandanghaur', 'peta_lokasi' => 'SMA Negeri 1 Kandanghaur'];
+
+        // Tanggal selesai tidak boleh sebelum tanggal mulai.
+        $this->put('/admin/pengaturan', [...$dasar, 'tanggal_selesai' => '2027-01-12'])->assertSessionHasErrors('tanggal_selesai');
+
+        // Acara satu hari: jam selesai harus setelah jam mulai.
+        $this->put('/admin/pengaturan', [...$dasar, 'jam_mulai' => '15:00', 'jam_selesai' => '11:55'])->assertSessionHasErrors('jam_selesai');
+
+        // Acara dua hari: jam mulai hari pertama dan jam selesai hari terakhir tidak dibandingkan.
+        $this->put('/admin/pengaturan', [...$dasar, 'tanggal_selesai' => '2027-01-14', 'jam_mulai' => '15:00', 'jam_selesai' => '11:55'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('2027-01-14', Pengaturan::ambil('tanggal_selesai'));
+
+        // Jadwal punya tanggal.
+        $this->post('/admin/jadwal', ['judul' => 'Parade Kampus', 'tanggal' => '2027-01-14', 'waktu_mulai' => '13:00'])->assertRedirect();
+        $this->assertSame('2027-01-14', Jadwal::where('judul', 'Parade Kampus')->first()->tanggal->toDateString());
+        $this->post('/admin/jadwal', ['judul' => 'Salah', 'tanggal' => '14-01-2027', 'waktu_mulai' => '13:00'])->assertSessionHasErrors('tanggal');
     }
 
     public function test_foto_sampai_7_mb_diterima(): void
@@ -202,7 +232,7 @@ class AdminAksesTest extends TestCase
     public function test_lokasi_peta_bisa_diatur_super_admin(): void
     {
         $this->actingAs($this->super)->put('/admin/pengaturan', [
-            'nama_acara' => 'Campus Expo', 'tanggal_acara' => '2027-01-18', 'lokasi' => 'SMA Negeri 1 Kandanghaur',
+            'nama_acara' => 'Campus Expo', 'tanggal_acara' => '2027-01-13', 'lokasi' => 'SMA Negeri 1 Kandanghaur',
             'peta_lokasi' => '-6.123456, 108.123456',
         ])->assertSessionHasNoErrors();
 
@@ -212,7 +242,7 @@ class AdminAksesTest extends TestCase
     public function test_akun_sosmed_bisa_diatur_dan_tanda_at_dibuang(): void
     {
         $this->actingAs($this->super)->put('/admin/pengaturan', [
-            'nama_acara' => 'Campus Expo', 'tanggal_acara' => '2027-01-18', 'lokasi' => 'SMA Negeri 1 Kandanghaur',
+            'nama_acara' => 'Campus Expo', 'tanggal_acara' => '2027-01-13', 'lokasi' => 'SMA Negeri 1 Kandanghaur',
             'peta_lokasi' => 'SMA Negeri 1 Kandanghaur', 'instagram' => '@campus.expo', 'tiktok' => '@expo_saka',
         ])->assertSessionHasNoErrors();
 
@@ -223,7 +253,7 @@ class AdminAksesTest extends TestCase
             ->assertSee('href="https://www.tiktok.com/@expo_saka"', false);
 
         $this->put('/admin/pengaturan', [
-            'nama_acara' => 'Campus Expo', 'tanggal_acara' => '2027-01-18', 'lokasi' => 'SMA Negeri 1 Kandanghaur',
+            'nama_acara' => 'Campus Expo', 'tanggal_acara' => '2027-01-13', 'lokasi' => 'SMA Negeri 1 Kandanghaur',
             'peta_lokasi' => 'SMA Negeri 1 Kandanghaur', 'instagram' => 'campus.expo', 'tiktok' => '',
         ])->assertSessionHasNoErrors();
 

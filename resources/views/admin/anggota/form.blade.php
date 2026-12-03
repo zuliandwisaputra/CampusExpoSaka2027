@@ -18,7 +18,8 @@
         <x-admin.input name="nama" label="Nama lengkap" :value="$anggota->nama" required maxlength="120" />
 
         <div class="grid gap-4 sm:grid-cols-2">
-            <x-admin.select name="kampus_id" label="Kampus" :options="$kampus->pluck('nama', 'id')->all()" :value="$anggota->kampus_id" placeholder="Pilih kampus" required />
+            <x-admin.select name="kampus_id" label="Kampus" :options="$kampus->pluck('nama', 'id')->all()" :value="$anggota->kampus_id" placeholder="Belum diketahui"
+                            help="Belum tahu kampusnya? Biarkan “Belum diketahui”, nanti bisa diubah." />
             <x-admin.select name="divisi_id" label="Divisi" :options="$divisi->pluck('nama', 'id')->all()" :value="$anggota->divisi_id ?? auth()->user()->divisi_id" :placeholder="$divisi->count() > 1 ? 'Pilih divisi' : null" required />
         </div>
 
@@ -26,7 +27,7 @@
             <x-admin.input name="jurusan" label="Jurusan" :value="$anggota->jurusan" maxlength="120" placeholder="Contoh: Pendidikan Matematika" />
             <x-admin.input name="angkatan" label="Angkatan" :value="$anggota->angkatan" maxlength="10" inputmode="numeric" placeholder="2023" />
             <x-admin.input name="jabatan" label="Jabatan" :value="$anggota->jabatan" required maxlength="80" list="pilihan-jabatan" />
-            <datalist id="pilihan-jabatan"><option value="Ketua Divisi"><option value="Anggota"></datalist>
+            <datalist id="pilihan-jabatan">@foreach (\App\Models\Anggota::PILIHAN_JABATAN as $j)<option value="{{ $j }}">@endforeach</datalist>
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">

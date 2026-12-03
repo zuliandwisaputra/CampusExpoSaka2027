@@ -1,13 +1,17 @@
 <?php
 
 /*
- * Data panitia dari "Pengumuman Panitia Pelaksana Campus Expo SMA Negeri 1 Kandanghaur 2027".
+ * Data panitia dari "Pengumuman Panitia Pelaksana Campus Expo SMA Negeri 1 Kandanghaur 2027",
+ * ditambah daftar "BPH Campus Expo 2027" (Project Officer, Vice Project Officer, sekretaris, bendahara).
  * Jurusan, angkatan, foto, Instagram, dan LinkedIn belum ada di dokumen itu,
  * jadi dikosongkan dan diisi panitia lewat panel admin.
  */
 
 return [
+    // Badan Pengurus Harian: Project Officer (ketua acara), Vice Project Officer (wakil),
+    // sekretaris, dan bendahara. Ketua divisi tetap tercatat di divisinya masing-masing.
     'divisi' => [
+        'bph' => ['Badan Pengurus Harian', 'Project Officer, Vice Project Officer, sekretaris, dan bendahara yang memimpin dan mengoordinasikan seluruh divisi Campus Expo 2027.'],
         'acara' => ['Divisi Acara', 'Menyusun rundown dan alur acara, menyiapkan sesi tanya jawab seputar kampus, serta memandu jalannya acara di hari H.'],
         'logistik' => ['Divisi Logistik', 'Menyiapkan tempat, perlengkapan, dan kebutuhan teknis acara, dari persiapan sampai beres-beres setelah acara.'],
         'sponsorship' => ['Divisi Sponsorship', 'Menjalin kerja sama dengan sponsor dan mitra untuk mendukung kebutuhan acara.'],
@@ -51,8 +55,15 @@ return [
         'ump' => ['Universitas Muhammadiyah Purwokerto', 'UMP', 'pts', 'Purwokerto', 'Jawa Tengah'],
     ],
 
-    // [nama, kunci kampus, kunci divisi, jabatan]
+    // [nama, kunci kampus (null = belum diketahui), kunci divisi, jabatan]
     'anggota' => [
+        ['Dian Fatimah Azzahra', 'unj', 'bph', 'Project Officer'],
+        ['Renata Zannatul Firdaus', 'ipb', 'bph', 'Vice Project Officer'],
+        ['Indy Rahayu', 'unjani', 'bph', 'Sekretaris 1'],
+        ['Febri Fiansyah Saputra', 'ipb', 'bph', 'Sekretaris 2'],
+        ['Nessa Amanda', 'ipb', 'bph', 'Bendahara 1'],
+        ['Luna Apriliani', null, 'bph', 'Bendahara 2'],
+
         ['Nayla Putri Amelia', 'untar', 'acara', 'Ketua Divisi'],
         ['Delief Rama Indrajati', 'upi', 'acara', 'Anggota'],
         ['Aliyah Syifa Azzahra', 'telkom', 'acara', 'Anggota'],

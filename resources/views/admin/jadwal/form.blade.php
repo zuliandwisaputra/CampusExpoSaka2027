@@ -14,6 +14,9 @@
 
         <x-admin.input name="judul" label="Kegiatan" :value="$item->judul" required maxlength="150" placeholder="Sesi tanya jawab seputar kampus" />
 
+        <x-admin.input name="tanggal" label="Tanggal" type="date" :value="$item->tanggal?->format('Y-m-d')" class="sm:max-w-xs"
+                       help="Campus Expo berlangsung beberapa hari, jadi pilih hari acara ini." />
+
         <div class="grid grid-cols-2 gap-4">
             <x-admin.input name="waktu_mulai" label="Jam mulai" type="time" :value="$item->waktu_mulai ? substr($item->waktu_mulai, 0, 5) : null" required />
             <x-admin.input name="waktu_selesai" label="Jam selesai" type="time" :value="$item->waktu_selesai ? substr($item->waktu_selesai, 0, 5) : null" />

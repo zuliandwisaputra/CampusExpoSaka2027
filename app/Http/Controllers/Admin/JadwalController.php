@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Jadwal;
 use App\Models\Kampus;
+use App\Models\Pengaturan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -13,14 +14,19 @@ class JadwalController extends Controller
 {
     public function index(): View
     {
-        $jadwal = Jadwal::with('kampus')->orderBy('waktu_mulai')->get();
+        // Dikelompokkan per tanggal; acara yang belum diberi tanggal di kelompok terakhir.
+        $jadwal = Jadwal::with('kampus')->urut()->get()
+            ->groupBy(fn (Jadwal $j) => $j->tanggal?->toDateString() ?? '');
 
         return view('admin.jadwal.index', compact('jadwal'));
     }
 
     public function create(): View
     {
-        return view('admin.jadwal.form', ['item' => new Jadwal, 'kampus' => $this->kampus()]);
+        // Tanggal awal formulir: tanggal acara terakhir yang ditambahkan, atau hari pertama acara.
+        $tanggal = Jadwal::latest('id')->value('tanggal') ?? Pengaturan::tanggalMulai();
+
+        return view('admin.jadwal.form', ['item' => new Jadwal(['tanggal' => $tanggal]), 'kampus' => $this->kampus()]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -58,6 +64,7 @@ class JadwalController extends Controller
     {
         $data = $request->validate([
             'judul' => ['required', 'string', 'max:150'],
+            'tanggal' => ['nullable', 'date_format:Y-m-d'],
             'waktu_mulai' => ['required', 'date_format:H:i'],
             'waktu_selesai' => ['nullable', 'date_format:H:i', 'after:waktu_mulai'],
             'lokasi' => ['nullable', 'string', 'max:120'],

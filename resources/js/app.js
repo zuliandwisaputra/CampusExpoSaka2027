@@ -151,23 +151,66 @@ function setupReveal() {
     elemen.forEach((el) => observer.observe(el));
 }
 
-// Foto sekolah di beranda bergerak sedikit lebih lambat dari halaman (paralaks halus).
-function setupParalaks() {
-    const foto = document.querySelector('[data-paralaks]');
-    if (!foto || kurangiGerakan()) return;
+// Tab hari di bagian Jadwal (Hari 1, Hari 2). Tanpa JavaScript semua hari tampil berurutan.
+function setupTab() {
+    document.querySelectorAll('[data-tab-grup]').forEach((grup) => {
+        const daftar = grup.querySelector('[data-tab-daftar]');
+        if (!daftar) return;
+        const tab = [...daftar.querySelectorAll('[role="tab"]')];
+        const panel = [...grup.querySelectorAll('[data-tab-panel]')];
 
-    let menunggu = false;
-    const perbarui = () => {
-        const y = window.scrollY;
-        if (y < window.innerHeight * 1.2) foto.style.transform = `translate3d(0, ${Math.round(y * 0.3)}px, 0)`;
-        menunggu = false;
-    };
-    window.addEventListener('scroll', () => {
-        if (!menunggu) {
-            requestAnimationFrame(perbarui);
-            menunggu = true;
+        const pilih = (i, fokus = false) => {
+            tab.forEach((t, j) => {
+                t.setAttribute('aria-selected', String(i === j));
+                t.tabIndex = i === j ? 0 : -1;
+            });
+            panel.forEach((p, j) => {
+                p.hidden = i !== j;
+            });
+            if (fokus) tab[i].focus();
+        };
+
+        daftar.hidden = false;
+        grup.querySelectorAll('[data-tab-judul]').forEach((j) => j.classList.add('sr-only'));
+        pilih(Math.max(0, panel.findIndex((p) => p.dataset.terpilih === 'true')));
+
+        tab.forEach((t, i) => {
+            t.addEventListener('click', () => pilih(i));
+            t.addEventListener('keydown', (e) => {
+                const arah = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+                if (arah) {
+                    e.preventDefault();
+                    pilih((i + arah + tab.length) % tab.length, true);
+                } else if (e.key === 'Home' || e.key === 'End') {
+                    e.preventDefault();
+                    pilih(e.key === 'Home' ? 0 : tab.length - 1, true);
+                }
+            });
+        });
+    });
+}
+
+// Fotobooth: skripnya (resources/js/fotobooth.js) baru diunduh saat jendela fotobooth pertama kali dibuka.
+function setupFotobooth() {
+    const dialog = document.querySelector('dialog[data-fotobooth]');
+    if (!dialog) return;
+    let fotobooth = null;
+    let memuat = null;
+
+    const saatBerubah = async () => {
+        if (dialog.open) {
+            memuat ??= import('./fotobooth.js').then((m) => {
+                fotobooth = m.buatFotobooth(dialog);
+                return fotobooth;
+            });
+            (await memuat).mulai();
+        } else {
+            fotobooth?.berhenti();
         }
-    }, { passive: true });
+    };
+
+    new MutationObserver(saatBerubah).observe(dialog, { attributes: true, attributeFilter: ['open'] });
+    if (dialog.open) saatBerubah();
 }
 
 // Header mendapat bayangan tipis setelah halaman di-scroll.
@@ -192,7 +235,7 @@ function setupPeta() {
             iframe.allowFullscreen = true;
             iframe.className = 'absolute inset-0 z-10 size-full border-0';
             wadah.appendChild(iframe);
-            tombol.remove();
+            (tombol.closest('[data-peta-tombol]') || tombol).remove();
         });
     });
 }
@@ -619,7 +662,8 @@ document.addEventListener('DOMContentLoaded', () => {
     setupDialog();
     setupScrollspy();
     setupReveal();
-    setupParalaks();
+    setupTab();
+    setupFotobooth();
     setupHeader();
     setupPeta();
     startCountdowns();

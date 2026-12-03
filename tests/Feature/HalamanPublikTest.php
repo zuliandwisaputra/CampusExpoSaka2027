@@ -3,12 +3,16 @@
 namespace Tests\Feature;
 
 use App\Models\Anggota;
+use App\Models\Divisi;
+use App\Models\Jadwal;
 use App\Models\Kampus;
 use App\Models\Pengaturan;
 use App\Models\Pengumuman;
 use Database\Seeders\KontenAwalSeeder;
 use Database\Seeders\PanitiaSeeder;
+use Database\Seeders\RundownSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class HalamanPublikTest extends TestCase
@@ -27,8 +31,13 @@ class HalamanPublikTest extends TestCase
     {
         $response = $this->get('/')->assertOk();
 
-        foreach (['beranda', 'pengumuman', 'kampus', 'anggota', 'divisi', 'jadwal', 'galeri', 'faq', 'lokasi'] as $id) {
-            $response->assertSee('id="'.$id.'"', false)->assertSee('href="#'.$id.'"', false);
+        foreach (['beranda', 'pengumuman', 'konsep', 'jadwal', 'kampus', 'panitia', 'anggota', 'divisi', 'fotobooth', 'galeri', 'faq', 'lokasi'] as $id) {
+            $response->assertSee('id="'.$id.'"', false);
+        }
+
+        // Menu di header dan footer.
+        foreach (['beranda', 'pengumuman', 'konsep', 'jadwal', 'kampus', 'panitia', 'fotobooth', 'galeri', 'faq', 'lokasi'] as $id) {
+            $response->assertSee('href="#'.$id.'"', false);
         }
     }
 
@@ -48,12 +57,13 @@ class HalamanPublikTest extends TestCase
 
     public function test_data_panitia_dari_pdf_lengkap(): void
     {
-        $this->assertSame(83, Anggota::count());
+        $this->assertSame(89, Anggota::count());
         $this->assertSame(31, Kampus::count());
         $this->assertSame(6, Anggota::where('jabatan', 'Ketua Divisi')->count());
+        $this->assertSame(6, Anggota::whereRelation('divisi', 'slug', 'bph')->count());
 
         $this->get('/')
-            ->assertSee('data-hitung="83"', false)
+            ->assertSee('data-hitung="89"', false)
             ->assertSee('data-hitung="31"', false)
             ->assertSee('Zulian Dwi Saputra')
             ->assertSee('Explore the');
@@ -153,11 +163,24 @@ class HalamanPublikTest extends TestCase
 
     public function test_hitung_mundur_diganti_dokumentasi_setelah_acara_lewat(): void
     {
-        $this->get('/')->assertSee('data-countdown', false);
+        $this->get('/')->assertSee('data-countdown', false)->assertDontSee('sedang berlangsung');
 
-        Pengaturan::simpan('tanggal_acara', now()->subDays(3)->format('Y-m-d'));
+        // Acara dua hari: selama hari H tampil penanda "sedang berlangsung", bukan hitung mundur yang berhenti di nol.
+        Pengaturan::simpan('tanggal_acara', now()->subDay()->format('Y-m-d'));
+        Pengaturan::simpan('tanggal_selesai', now()->format('Y-m-d'));
+        Pengaturan::simpan('jam_mulai', '00:00');
 
-        $this->get('/')->assertDontSee('data-countdown', false)->assertSee('Dokumentasi Campus Expo 2027');
+        $this->get('/')->assertDontSee('data-countdown', false)
+            ->assertSee('Campus Expo sedang berlangsung!')
+            ->assertSee('Hari ke-2 dari 2');
+
+        // Setelah hari terakhir lewat, diganti foto dokumentasi.
+        Pengaturan::simpan('tanggal_acara', now()->subDays(4)->format('Y-m-d'));
+        Pengaturan::simpan('tanggal_selesai', now()->subDays(3)->format('Y-m-d'));
+
+        $this->get('/')->assertDontSee('data-countdown', false)
+            ->assertDontSee('sedang berlangsung')
+            ->assertSee('Dokumentasi Campus Expo 2027');
     }
 
     public function test_beranda_menampilkan_lokasi_dengan_peta_yang_dimuat_saat_diketuk(): void
@@ -176,7 +199,7 @@ class HalamanPublikTest extends TestCase
     public function test_sosmed_instagram_dan_tiktok_panitia_tampil(): void
     {
         $this->get('/')
-            ->assertSee('Ikuti update Campus Expo')
+            ->assertSee('Ikuti update <span class="text-rose">Campus Expo</span>', false)
             ->assertSee('href="https://www.instagram.com/campusexposaka_/" target="_blank" rel="noopener noreferrer"', false)
             ->assertSee('href="https://www.tiktok.com/@campusexposaka_" target="_blank" rel="noopener noreferrer"', false);
     }
@@ -184,7 +207,7 @@ class HalamanPublikTest extends TestCase
     public function test_nama_pembuat_website_tampil_di_footer(): void
     {
         $this->get('/')
-            ->assertSee('Dibuat oleh <span class="font-semibold text-krem">Zulian Dwi Saputra</span>', false)
+            ->assertSee('Dibuat oleh <span class="font-bold text-krem">Zulian Dwi Saputra</span>', false)
             ->assertSee('<meta name="author" content="Zulian Dwi Saputra">', false);
     }
 
@@ -193,6 +216,143 @@ class HalamanPublikTest extends TestCase
         $this->get('/')
             ->assertSee('property="og:title"', false)
             ->assertSee('property="og:image"', false)
-            ->assertSee('images/dummy/pratinjau-link.jpg', false);
+            ->assertSee('images/brand/pratinjau-link.jpg', false)
+            ->assertSee('rel="icon"', false);
+
+        foreach (['images/brand/pratinjau-link.jpg', 'images/brand/logo-campus-expo.webp', 'images/brand/logo-mark.webp', 'favicon.ico', 'apple-touch-icon.png'] as $file) {
+            $this->assertFileExists(public_path($file));
+        }
+    }
+
+    public function test_foto_sekolah_lama_tidak_dipakai_lagi_di_beranda(): void
+    {
+        $this->get('/')
+            ->assertDontSee('foto-sekolah', false)
+            ->assertSee('images/brand/logo-campus-expo.webp', false)
+            ->assertSee('Campuscape');
+    }
+
+    public function test_project_officer_dan_vice_punya_kartu_khusus(): void
+    {
+        $html = $this->get('/')
+            ->assertSee('Ketua pelaksana Campus Expo 2027')
+            ->assertSee('Wakil ketua pelaksana Campus Expo 2027')
+            ->assertSee('Sekretaris &amp; bendahara', false)
+            ->getContent();
+
+        // Dian (PO) dan Renata (VPO) tampil di kartu pimpinan, sebelum kartu sekretaris dan bendahara.
+        $posisiPo = strpos($html, 'Dian Fatimah Azzahra');
+        $posisiVpo = strpos($html, 'Renata Zannatul Firdaus');
+        $posisiSekretaris = strpos($html, 'Indy Rahayu');
+        $this->assertNotFalse($posisiPo);
+        $this->assertTrue($posisiPo < $posisiVpo && $posisiVpo < $posisiSekretaris);
+
+        foreach (['Febri Fiansyah Saputra', 'Nessa Amanda', 'Luna Apriliani'] as $nama) {
+            $this->assertStringContainsString($nama, $html);
+        }
+
+        // Kampus Luna belum diketahui.
+        $this->assertStringContainsString('Kampus menyusul', $html);
+        $this->assertNull(Anggota::where('nama', 'Luna Apriliani')->value('kampus_id'));
+    }
+
+    public function test_peran_dan_urutan_jabatan_panitia(): void
+    {
+        $peran = fn (string $jabatan) => (new Anggota(['jabatan' => $jabatan]))->peran;
+
+        $this->assertSame('po', $peran('Project Officer'));
+        $this->assertSame('vpo', $peran('Vice Project Officer'));
+        $this->assertSame('sekretaris', $peran('Sekretaris 2'));
+        $this->assertSame('bendahara', $peran('Bendahara 1'));
+        $this->assertSame('ketua', $peran('Ketua Divisi'));
+        $this->assertSame('anggota', $peran('Anggota'));
+
+        $this->assertSame(
+            ['Project Officer', 'Vice Project Officer', 'Sekretaris 1', 'Sekretaris 2', 'Bendahara 1', 'Bendahara 2'],
+            Anggota::whereRelation('divisi', 'slug', 'bph')->urutJabatan()->pluck('jabatan')->all(),
+        );
+
+        // Divisi BPH tidak ikut daftar "divisi kerja", tapi tetap bisa dipakai menyaring anggota.
+        $this->get('/')
+            ->assertSee('6 divisi, satu tim')
+            ->assertSee('<option value="'.Divisi::where('slug', 'bph')->value('id').'">Badan Pengurus Harian</option>', false);
+    }
+
+    public function test_rundown_dua_hari_tampil_dalam_tab(): void
+    {
+        $this->seed(RundownSeeder::class);
+
+        $this->assertSame(20, Jadwal::whereDate('tanggal', '2027-01-13')->count());
+        $this->assertSame(20, Jadwal::whereDate('tanggal', '2027-01-14')->count());
+
+        $this->get('/')
+            ->assertSee('role="tablist"', false)
+            ->assertSee('id="panel-hari-1"', false)
+            ->assertSee('id="panel-hari-2"', false)
+            ->assertSee('Rabu, 13 Jan')
+            ->assertSee('Kamis, 14 Jan')
+            ->assertSeeInOrder(['Talkshow Future Horizon Sesi 1 (Kelas 11)', 'Talkshow Future Horizon Sesi 2 (Kelas 10)', 'Sharing Session: Campscape Talks', 'Parade Kampus'])
+            ->assertSee('Acara utama');
+    }
+
+    public function test_label_tanggal_acara(): void
+    {
+        $this->assertSame('13–14 Januari 2027', Pengaturan::labelTanggal());
+        $this->assertSame('Rabu–Kamis, 13–14 Januari 2027', Pengaturan::labelTanggal(true));
+
+        // Satu hari kalau tanggal selesai dikosongkan (form admin menyimpan teks kosong).
+        Pengaturan::simpan('tanggal_selesai', '');
+        $this->assertSame('Rabu, 13 Januari 2027', Pengaturan::labelTanggal(true));
+
+        // Beda bulan.
+        Pengaturan::simpan('tanggal_acara', '2027-01-31');
+        Pengaturan::simpan('tanggal_selesai', '2027-02-01');
+        $this->assertSame('31 Januari – 1 Februari 2027', Pengaturan::labelTanggal());
+    }
+
+    public function test_fotobooth_tersedia_dengan_tiga_bingkai(): void
+    {
+        $this->get('/')
+            ->assertSee('id="dialog-fotobooth"', false)
+            ->assertSee('data-hash="fotobooth/mulai"', false)
+            ->assertSee('data-buka-dialog="dialog-fotobooth"', false)
+            ->assertSee('data-logo="'.asset('images/brand/logo-campus-expo.png').'"', false)
+            ->assertSee('value="taman"', false)
+            ->assertSee('value="strip"', false)
+            ->assertSee('value="pass"', false)
+            ->assertSee('1080 × 1920 piksel (9:16)');
+
+        foreach (['taman', 'strip', 'pass'] as $bingkai) {
+            $this->assertFileExists(public_path("images/brand/fotobooth-{$bingkai}.webp"));
+        }
+    }
+
+    public function test_migration_revisi_memperbarui_instalasi_lama(): void
+    {
+        // Tiru database lama: tanpa BPH, tanpa rundown, tanggal acara 18 Januari, FAQ dan deskripsi lama.
+        Anggota::whereRelation('divisi', 'slug', 'bph')->delete();
+        Divisi::where('slug', 'bph')->delete();
+        Pengaturan::simpan('tanggal_acara', '2027-01-18');
+        Pengaturan::simpan('tanggal_selesai', null);
+        DB::table('faq')->where('pertanyaan', 'Kapan Campus Expo diadakan?')
+            ->update(['jawaban' => 'Senin, 18 Januari 2027. Jam mulai dan selesai akan diumumkan panitia di halaman Jadwal.']);
+        DB::table('faq')->where('pertanyaan', 'Apa itu Seeds of Hope?')->delete();
+
+        $migration = require database_path('migrations/2026_12_03_000001_tambah_bph_dan_rundown_dua_hari.php');
+        $migration->up();
+        Pengaturan::lupakan();
+
+        $this->assertSame(89, Anggota::count());
+        $this->assertSame(0, Divisi::where('slug', 'bph')->value('urutan'));
+        $this->assertSame(40, Jadwal::count());
+        $this->assertSame('2027-01-13', Pengaturan::ambil('tanggal_acara'));
+        $this->assertSame('2027-01-14', Pengaturan::ambil('tanggal_selesai'));
+        $this->assertStringStartsWith('Rabu–Kamis, 13–14 Januari 2027', DB::table('faq')->where('pertanyaan', 'Kapan Campus Expo diadakan?')->value('jawaban'));
+        $this->assertTrue(DB::table('faq')->where('pertanyaan', 'Apa itu Seeds of Hope?')->exists());
+
+        // Dijalankan ulang tidak menggandakan data.
+        $migration->up();
+        $this->assertSame(89, Anggota::count());
+        $this->assertSame(40, Jadwal::count());
     }
 }

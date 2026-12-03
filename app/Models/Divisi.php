@@ -30,9 +30,9 @@ class Divisi extends Model
         return $this->hasMany(User::class);
     }
 
-    /** Koordinator divisi = anggota yang jabatannya "Ketua Divisi". */
+    /** Koordinator divisi = anggota yang jabatannya "Ketua Divisi" (di BPH: Project Officer). */
     public function koordinator(): ?Anggota
     {
-        return $this->anggota->first(fn (Anggota $a) => $a->is_ketua && $a->ditampilkan);
+        return $this->anggota->first(fn (Anggota $a) => $a->ditampilkan && in_array($a->peran, ['po', 'ketua'], true));
     }
 }

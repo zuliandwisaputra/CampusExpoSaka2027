@@ -1,26 +1,30 @@
 {{-- Lokasi SMAN 1 Kandanghaur. Peta Google baru dimuat saat diketuk supaya halaman tetap ringan. --}}
-<section id="lokasi" class="scroll-mt-20 bg-krem-tua/60 py-12 sm:py-16" aria-labelledby="judul-lokasi">
+@unless (\App\Models\Pengaturan::sosmed())
+    <x-gelombang warna="text-oranye-muda" latar="bg-krem" />
+@endunless
+<section id="lokasi" class="relative scroll-mt-20 overflow-hidden bg-oranye-muda py-12 sm:py-16" aria-labelledby="judul-lokasi">
+    <x-hias jenis="bunga" class="absolute top-6 right-[4%] size-12 text-rose sm:size-14" />
     <div class="wadah">
-        <div class="kartu grid overflow-hidden md:grid-cols-[1fr_1.3fr]" data-reveal>
+        <div class="kartu-pop grid overflow-hidden shadow-pop-lg md:grid-cols-[1fr_1.3fr]" data-reveal>
             <div class="flex flex-col gap-4 p-5 sm:p-7">
-                <span class="text-xs font-semibold tracking-[0.14em] text-zaitun uppercase">Lokasi acara</span>
+                <span class="label-stiker bg-rose"><x-hias jenis="kilau" class="size-3.5 text-white" /> Lokasi acara</span>
                 <h2 id="judul-lokasi" class="judul-bagian">{{ $p['lokasi'] }}</h2>
-                <ul class="flex flex-col gap-3 text-[15px] leading-relaxed text-redup">
-                    <li class="flex gap-2.5"><x-ikon name="lokasi" class="mt-0.5 size-5 shrink-0 text-zaitun" /> {{ $p['alamat'] }}</li>
-                    <li class="flex gap-2.5"><x-ikon name="kalender" class="mt-0.5 size-5 shrink-0 text-zaitun" /> {{ $tanggal }}@if ($jam) · {{ $jam }}@endif</li>
+                <ul class="flex flex-col gap-3 text-[15px] leading-relaxed text-tinta">
+                    <li class="flex gap-2.5"><x-ikon name="lokasi" class="mt-0.5 size-5 shrink-0 text-magenta-tua" /> {{ $p['alamat'] }}</li>
+                    <li class="flex gap-2.5"><x-ikon name="kalender" class="mt-0.5 size-5 shrink-0 text-magenta-tua" /> {{ $tanggal }}@if ($jam) · {{ $jam }}@endif</li>
                 </ul>
-                <div class="mt-auto flex flex-wrap gap-2 pt-2">
-                    <a href="{{ \App\Models\Pengaturan::petaArahUrl() }}" target="_blank" rel="noopener noreferrer" class="tombol-utama flex-1 whitespace-nowrap">
+                <div class="mt-auto flex flex-wrap gap-3 pt-2">
+                    <a href="{{ \App\Models\Pengaturan::petaArahUrl() }}" target="_blank" rel="noopener noreferrer" class="tombol-magenta flex-1">
                         <x-ikon name="panah" class="size-[18px]" /> Petunjuk arah
                     </a>
-                    <a href="{{ \App\Models\Pengaturan::petaUrl() }}" target="_blank" rel="noopener noreferrer" class="tombol-garis flex-1 whitespace-nowrap">
-                        <x-ikon name="luar" class="size-[18px]" /> Buka Google Maps
+                    <a href="{{ \App\Models\Pengaturan::petaUrl() }}" target="_blank" rel="noopener noreferrer" class="tombol-putih flex-1">
+                        <x-ikon name="luar" class="size-[18px]" /> Google Maps
                     </a>
                 </div>
             </div>
 
             {{-- Ilustrasi peta (SVG ringan, tanpa gambar). Sekolah selalu di tengah, jadi pin HTML di 50%/50% tepat di atasnya. --}}
-            <div class="relative isolate min-h-72 overflow-hidden bg-[#EEE9D8] md:min-h-[360px]" data-peta>
+            <div class="relative isolate min-h-72 overflow-hidden border-t-2 border-tinta bg-[#EEE9D8] md:min-h-[360px] md:border-t-0 md:border-l-2" data-peta>
                 <svg class="absolute inset-0 -z-10 size-full" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
                     <defs>
                         <pattern id="peta-sawah" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)">
@@ -62,7 +66,7 @@
                     <path id="peta-pantura" d="M-10 214C100 206 150 202 200 202S320 198 410 186" stroke="#D3C9AE" stroke-width="22" fill="none"/>
                     <path d="M-10 214C100 206 150 202 200 202S320 198 410 186" stroke="#FFFDF8" stroke-width="18" fill="none"/>
                     <path d="M-10 214C100 206 150 202 200 202S320 198 410 186" stroke="#E2C470" stroke-width="1.6" stroke-dasharray="10 9" fill="none"/>
-                    <text font-family="Inter Variable, sans-serif" font-size="7.5" font-weight="600" letter-spacing="2.2" fill="#8C8667" dy="-13">
+                    <text font-family="Nunito Variable, sans-serif" font-weight="800" font-size="7.5" letter-spacing="2.2" fill="#8C8667" dy="-13">
                         <textPath href="#peta-pantura" startOffset="6%">JL. RAYA PANTURA</textPath>
                     </text>
 
@@ -75,7 +79,7 @@
                     <g fill="#8C985B"><circle cx="102" cy="152" r="4"/><circle cx="270" cy="134" r="3.5"/><circle cx="220" cy="254" r="4"/><circle cx="180" cy="44" r="3.5"/></g>
 
                     {{-- Rute titik-titik menuju sekolah --}}
-                    <path d="M-10 214C100 206 150 202 196 202L200 188" stroke="#A65F5F" stroke-width="3" stroke-dasharray="0.1 7" stroke-linecap="round" fill="none"/>
+                    <path d="M-10 214C100 206 150 202 196 202L200 188" stroke="#C35077" stroke-width="3" stroke-dasharray="0.1 7" stroke-linecap="round" fill="none"/>
 
                     {{-- Kompleks SMAN 1 Kandanghaur --}}
                     <circle cx="204" cy="158" r="76" fill="url(#peta-sorot)"/>
@@ -84,38 +88,40 @@
                     <path d="M226 161H250M238 142V180" stroke="#E9EED7" stroke-width="1.2"/>
                     <circle cx="238" cy="161" r="4" fill="none" stroke="#E9EED7" stroke-width="1.2"/>
                     <rect x="180" y="152" width="40" height="26" rx="2" fill="#FFFDF8" stroke="#5C5A2C" stroke-width="1.4"/>
-                    <path d="M175 154L200 139L225 154Z" fill="#A65F5F"/>
+                    <path d="M175 154L200 139L225 154Z" fill="#C35077"/>
                     <g fill="#5C5A2C" opacity=".55"><rect x="185" y="158" width="6" height="6" rx="1"/><rect x="209" y="158" width="6" height="6" rx="1"/><rect x="196" y="164" width="8" height="14" rx="1"/></g>
                     <path d="M168 178V156" stroke="#5C5A2C" stroke-width="1.2"/><path d="M168 156h9v3h-9z" fill="#C4555E"/><path d="M168 159h9v3h-9z" fill="#FFFDF8"/>
                 </svg>
 
                 {{-- Keterangan wilayah dan kompas --}}
-                <span class="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-tinta shadow-sm">
-                    <x-ikon name="lokasi" class="size-3.5 text-mauve" /> Kandanghaur, Indramayu
+                <span class="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full border-2 border-tinta bg-white px-3 py-1 text-xs font-bold text-tinta">
+                    <x-ikon name="lokasi" class="size-3.5 text-magenta-tua" /> Kandanghaur, Indramayu
                 </span>
-                <span class="absolute top-3 right-3 flex size-11 flex-col items-center justify-center rounded-full bg-white/90 shadow-sm" aria-hidden="true">
-                    <span class="text-[9px] leading-none font-bold text-mauve-tua">U</span>
-                    <svg viewBox="0 0 24 24" class="size-5"><path d="M12 3l3.2 9H8.8z" fill="#A65F5F"/><path d="M12 21l-3.2-9h6.4z" fill="#C9C1A6"/></svg>
+                <span class="absolute top-3 right-3 flex size-11 flex-col items-center justify-center rounded-full border-2 border-tinta bg-white" aria-hidden="true">
+                    <span class="text-[9px] leading-none font-bold text-magenta-tua">U</span>
+                    <svg viewBox="0 0 24 24" class="size-5"><path d="M12 3l3.2 9H8.8z" fill="#C35077"/><path d="M12 21l-3.2-9h6.4z" fill="#C9C1A6"/></svg>
                 </span>
 
                 {{-- Pin lokasi: jatuh saat bagian ini muncul, lalu "berdenyut" di titik sekolah. --}}
                 <div class="peta-pin absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-full flex-col items-center" aria-hidden="true">
-                    <span class="mb-1.5 rounded-lg bg-tinta px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-white shadow">SMAN 1 Kandanghaur</span>
+                    <span class="mb-1.5 rounded-full border-2 border-tinta bg-oranye px-2.5 py-0.5 font-display text-sm font-semibold whitespace-nowrap text-tinta">SMAN 1 Kandanghaur</span>
                     {{-- Ujung pin (sudut kanan bawah yang diputar 45°) keluar ±10px dari kotaknya, jadi diberi margin negatif supaya tepat di tengah. --}}
-                    <span class="-mb-2.5 flex size-11 rotate-45 items-center justify-center rounded-full rounded-br-none bg-mauve shadow-lg ring-4 ring-white/80">
+                    <span class="-mb-2.5 flex size-11 rotate-45 items-center justify-center rounded-full rounded-br-none border-2 border-tinta bg-magenta-tua">
                         <span class="-rotate-45"><x-ikon name="kampus" class="size-5 text-white" /></span>
                     </span>
                 </div>
                 <span class="absolute top-1/2 left-1/2 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full" aria-hidden="true">
-                    <span class="denyut absolute inset-0 rounded-full bg-mauve/60"></span>
+                    <span class="denyut absolute inset-0 rounded-full bg-magenta/60"></span>
                 </span>
 
                 <div class="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-linear-to-t from-zaitun-gelap/25 to-transparent" aria-hidden="true"></div>
 
-                <button type="button" data-peta-muat data-src="{{ \App\Models\Pengaturan::petaEmbedUrl() }}" data-judul="Peta lokasi {{ $p['lokasi'] }}"
-                        class="tombol-zaitun absolute bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap shadow-lg">
-                    <x-ikon name="lokasi" class="size-[18px]" /> Tampilkan peta interaktif
-                </button>
+                <div class="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center" data-peta-tombol>
+                    <button type="button" data-peta-muat data-src="{{ \App\Models\Pengaturan::petaEmbedUrl() }}" data-judul="Peta lokasi {{ $p['lokasi'] }}"
+                            class="tombol-hijau pointer-events-auto">
+                        <x-ikon name="lokasi" class="size-[18px]" /> Tampilkan peta interaktif
+                    </button>
+                </div>
                 <noscript>
                     <iframe src="{{ \App\Models\Pengaturan::petaEmbedUrl() }}" title="Peta lokasi {{ $p['lokasi'] }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" class="absolute inset-0 size-full border-0"></iframe>
                 </noscript>
