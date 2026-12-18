@@ -8,6 +8,7 @@ use App\Models\Divisi;
 use App\Models\Jadwal;
 use App\Models\Kampus;
 use App\Models\Pengumuman;
+use App\Models\PesanAnonim;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -42,6 +43,7 @@ class DashboardController extends Controller
             ],
             'belumLengkap' => $belumLengkap,
             'kampusBelumLengkap' => $kampusBelumLengkap,
+            'pesanBaru' => PesanAnonim::baru()->count(),
         ]);
     }
 }

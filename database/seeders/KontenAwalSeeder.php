@@ -11,8 +11,7 @@ use App\Support\Media;
 use Illuminate\Database\Seeder;
 
 /**
- * Isi awal: pengaturan acara, pengumuman panitia, FAQ, dan album galeri berisi foto dummy.
- * Jawaban FAQ hanya berisi hal yang sudah pasti di PRD; sisanya diisi panitia.
+ * Isi awal: pengaturan acara, pengumuman panitia, FAQ (database/data/faq.php), dan album galeri berisi foto dummy.
  */
 class KontenAwalSeeder extends Seeder
 {
@@ -32,13 +31,7 @@ class KontenAwalSeeder extends Seeder
             ],
         );
 
-        $faq = [
-            ['Kapan Campus Expo diadakan?', 'Senin, 18 Januari 2027. Jam mulai dan selesai akan diumumkan panitia di halaman Jadwal.'],
-            ['Di mana lokasinya?', 'Di SMA Negeri 1 Kandanghaur, Jl. Pantura Karanganyar, Kec. Kandanghaur, Kab. Indramayu.'],
-            ['Acaranya seperti apa?', 'Kumpul alumni SMAN 1 Kandanghaur dari berbagai kampus dengan sesi tanya jawab seputar kampus. Tidak ada stand, jadi kamu bisa langsung bertanya ke kakak alumni.'],
-            ['Apakah perlu login atau daftar akun di website ini?', 'Tidak. Semua halaman bisa dibuka tanpa login, langsung dari HP.'],
-            ['Bagaimana cara menghubungi kakak alumni?', 'Buka halaman Anggota atau detail kampus. Kalau alumni sudah mengisi Instagram atau LinkedIn, ikonnya muncul di kartu profil mereka.'],
-        ];
+        $faq = require database_path('data/faq.php');
         foreach ($faq as $i => [$pertanyaan, $jawaban]) {
             Faq::firstOrCreate(['pertanyaan' => $pertanyaan], ['jawaban' => $jawaban, 'urutan' => $i + 1]);
         }

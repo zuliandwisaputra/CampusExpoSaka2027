@@ -12,11 +12,9 @@ use Illuminate\Support\Facades\Storage;
 class Media
 {
     public const DUMMY = [
-        'sekolah' => 'images/dummy/foto-sekolah.jpg',
         'anggota' => 'images/dummy/foto-anggota.jpg',
         'logo' => 'images/dummy/logo-kampus.png',
         'galeri' => 'images/dummy/foto-galeri.jpg',
-        'pratinjau' => 'images/dummy/pratinjau-link.jpg',
     ];
 
     public static function url(?string $path, string $dummy): string

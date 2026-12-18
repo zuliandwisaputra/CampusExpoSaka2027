@@ -110,7 +110,7 @@ class AnggotaController extends Controller
     {
         $data = $request->validate([
             'nama' => ['required', 'string', 'max:120'],
-            'kampus_id' => ['required', 'integer', 'exists:kampus,id'],
+            'kampus_id' => ['nullable', 'integer', 'exists:kampus,id'],
             'divisi_id' => ['required', 'integer', 'exists:divisi,id'],
             'jurusan' => ['nullable', 'string', 'max:120'],
             'angkatan' => ['nullable', 'string', 'max:10'],

@@ -151,23 +151,66 @@ function setupReveal() {
     elemen.forEach((el) => observer.observe(el));
 }
 
-// Foto sekolah di beranda bergerak sedikit lebih lambat dari halaman (paralaks halus).
-function setupParalaks() {
-    const foto = document.querySelector('[data-paralaks]');
-    if (!foto || kurangiGerakan()) return;
+// Tab hari di bagian Jadwal (Hari 1, Hari 2). Tanpa JavaScript semua hari tampil berurutan.
+function setupTab() {
+    document.querySelectorAll('[data-tab-grup]').forEach((grup) => {
+        const daftar = grup.querySelector('[data-tab-daftar]');
+        if (!daftar) return;
+        const tab = [...daftar.querySelectorAll('[role="tab"]')];
+        const panel = [...grup.querySelectorAll('[data-tab-panel]')];
 
-    let menunggu = false;
-    const perbarui = () => {
-        const y = window.scrollY;
-        if (y < window.innerHeight * 1.2) foto.style.transform = `translate3d(0, ${Math.round(y * 0.3)}px, 0)`;
-        menunggu = false;
-    };
-    window.addEventListener('scroll', () => {
-        if (!menunggu) {
-            requestAnimationFrame(perbarui);
-            menunggu = true;
+        const pilih = (i, fokus = false) => {
+            tab.forEach((t, j) => {
+                t.setAttribute('aria-selected', String(i === j));
+                t.tabIndex = i === j ? 0 : -1;
+            });
+            panel.forEach((p, j) => {
+                p.hidden = i !== j;
+            });
+            if (fokus) tab[i].focus();
+        };
+
+        daftar.hidden = false;
+        grup.querySelectorAll('[data-tab-judul]').forEach((j) => j.classList.add('sr-only'));
+        pilih(Math.max(0, panel.findIndex((p) => p.dataset.terpilih === 'true')));
+
+        tab.forEach((t, i) => {
+            t.addEventListener('click', () => pilih(i));
+            t.addEventListener('keydown', (e) => {
+                const arah = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+                if (arah) {
+                    e.preventDefault();
+                    pilih((i + arah + tab.length) % tab.length, true);
+                } else if (e.key === 'Home' || e.key === 'End') {
+                    e.preventDefault();
+                    pilih(e.key === 'Home' ? 0 : tab.length - 1, true);
+                }
+            });
+        });
+    });
+}
+
+// Fotobooth: skripnya (resources/js/fotobooth.js) baru diunduh saat jendela fotobooth pertama kali dibuka.
+function setupFotobooth() {
+    const dialog = document.querySelector('dialog[data-fotobooth]');
+    if (!dialog) return;
+    let fotobooth = null;
+    let memuat = null;
+
+    const saatBerubah = async () => {
+        if (dialog.open) {
+            memuat ??= import('./fotobooth.js').then((m) => {
+                fotobooth = m.buatFotobooth(dialog);
+                return fotobooth;
+            });
+            (await memuat).mulai();
+        } else {
+            fotobooth?.berhenti();
         }
-    }, { passive: true });
+    };
+
+    new MutationObserver(saatBerubah).observe(dialog, { attributes: true, attributeFilter: ['open'] });
+    if (dialog.open) saatBerubah();
 }
 
 // Header mendapat bayangan tipis setelah halaman di-scroll.
@@ -192,7 +235,7 @@ function setupPeta() {
             iframe.allowFullscreen = true;
             iframe.className = 'absolute inset-0 z-10 size-full border-0';
             wadah.appendChild(iframe);
-            tombol.remove();
+            (tombol.closest('[data-peta-tombol]') || tombol).remove();
         });
     });
 }
@@ -279,12 +322,38 @@ function setupDaftar() {
 }
 
 // Daftar satu baris yang digeser ke samping (kampus, anggota, divisi, pengumuman, galeri).
-// - Tombol panah menggeser satu layar; panah mati di ujung dan tersembunyi kalau semua isi sudah muat.
-// - Bergeser sendiri satu kartu setiap beberapa detik, lalu kembali ke awal setelah kartu terakhir.
-//   Berhenti sementara saat disentuh, digulir, diarahkan mouse, difokus keyboard, tidak terlihat
-//   di layar, atau saat pop-up terbuka. Tombol jeda menghentikannya sampai ditekan lagi.
-//   Kalau HP memakai mode "kurangi gerakan", geser otomatis mati sejak awal.
-// - Tombol "Lihat semua" mengubah daftar jadi grid biasa ke bawah, dan bisa diringkas lagi.
+// - Mengalir pelan terus-menerus, bukan lompat per kartu. Di ujung berhenti sebentar lalu berbalik arah.
+// - Semua daftar memakai SATU requestAnimationFrame bersama yang hanya berjalan selama ada daftar
+//   yang terlihat dan boleh bergerak. Kalau tidak ada, loop berhenti total (hemat baterai di HP).
+// - Berhenti saat disentuh/digulir (lanjut lagi beberapa detik kemudian), saat mouse di atasnya,
+//   saat difokus keyboard, saat tidak terlihat, atau saat pop-up terbuka. Tombol jeda menghentikannya.
+//   Mati sejak awal kalau HP memakai mode "kurangi gerakan".
+// - Tombol panah menggeser satu layar; "Lihat semua" mengubah daftar jadi grid biasa.
+const GESER_ISTIRAHAT_MS = 4000;
+const GESER_JEDA_UJUNG_MS = 1200;
+const pengaliran = new Set();
+let rafGeser = 0;
+let waktuGeser = 0;
+
+function putarGeser(waktu) {
+    const dt = waktuGeser ? Math.min(waktu - waktuGeser, 50) / 1000 : 0;
+    waktuGeser = waktu;
+    let adaYangJalan = false;
+    pengaliran.forEach((langkah) => {
+        if (langkah(dt, waktu)) adaYangJalan = true;
+    });
+    if (adaYangJalan) {
+        rafGeser = requestAnimationFrame(putarGeser);
+    } else {
+        rafGeser = 0;
+        waktuGeser = 0;
+    }
+}
+
+function bangunkanGeser() {
+    if (!rafGeser && pengaliran.size) rafGeser = requestAnimationFrame(putarGeser);
+}
+
 function setupGeser() {
     document.querySelectorAll('[data-geser]').forEach((geser) => {
         const jalur = geser.querySelector('[data-geser-jalur]');
@@ -295,7 +364,7 @@ function setupGeser() {
         const tombolJeda = geser.querySelector('[data-geser-jeda]');
         const tombolSemua = [...geser.querySelectorAll('[data-geser-semua]')];
         const tombolSemuaBawah = geser.querySelector('[data-geser-semua-bawah]');
-        const interval = parseInt(geser.dataset.geserInterval || '3500', 10);
+        const kecepatan = parseFloat(geser.dataset.geserKecepatan || '70'); // piksel per detik
         const gerak = () => (kurangiGerakan() ? 'auto' : 'smooth');
 
         let dijeda = kurangiGerakan();
@@ -304,20 +373,32 @@ function setupGeser() {
         let diarahkan = false;
         let difokus = false;
         let istirahatSampai = 0;
-        const istirahat = (ms = 8000) => {
-            istirahatSampai = Date.now() + ms;
-        };
+        let jedaUjungSampai = 0;
+        let mengalir = false;
+        let posisi = 0;
+        let arah = 1;
 
         const sisaGeser = () => jalur.scrollWidth - jalur.clientWidth;
+        const istirahat = (ms = GESER_ISTIRAHAT_MS) => {
+            istirahatSampai = performance.now() + ms;
+            mengalir = false;
+            setTimeout(bangunkanGeser, ms + 20);
+        };
+
+        // Status tombol panah (hanya diubah kalau memang berubah, supaya ringan saat mengalir).
         let antre = false;
+        const atur = (el, nama, nilai) => {
+            if (el.getAttribute(nama) !== nilai) el.setAttribute(nama, nilai);
+        };
         const perbarui = () => {
             antre = false;
             const sisa = sisaGeser();
-            grupTombol.hidden = semua || sisa <= 4;
+            const sembunyi = semua || sisa <= 4;
+            if (grupTombol.hidden !== sembunyi) grupTombol.hidden = sembunyi;
             if (tombolSemuaBawah) tombolSemuaBawah.hidden = !semua && sisa <= 4;
             panah.forEach((t) => {
                 const mentok = t.dataset.geserArah === '-1' ? jalur.scrollLeft <= 4 : jalur.scrollLeft >= sisa - 4;
-                t.setAttribute('aria-disabled', String(mentok));
+                atur(t, 'aria-disabled', String(mentok));
             });
         };
         const jadwalkan = () => {
@@ -326,24 +407,67 @@ function setupGeser() {
             requestAnimationFrame(perbarui);
         };
 
-        // Lebar satu kartu + jarak antar kartu, untuk geser otomatis satu kartu.
-        const satuKartu = () => {
-            const kartu = [...jalur.children].find((el) => !el.hidden);
-            const jarak = parseFloat(getComputedStyle(jalur).columnGap) || 0;
-            return kartu ? kartu.getBoundingClientRect().width + jarak : jalur.clientWidth;
-        };
+        // Satu langkah geser otomatis per frame. Mengembalikan false kalau daftar ini sedang tidak bergerak.
+        const langkah = (dt, sekarang) => {
+            const boleh = !dijeda && !semua && terlihat && !diarahkan && !difokus && !document.hidden
+                && sekarang >= istirahatSampai && !document.querySelector('dialog[open]');
+            const sisa = boleh ? sisaGeser() : 0;
+            if (!boleh || sisa <= 4) {
+                mengalir = false;
+                return false;
+            }
+            if (!mengalir) {
+                mengalir = true;
+                posisi = Math.min(jalur.scrollLeft, sisa);
+            }
+            if (sekarang < jedaUjungSampai) return true;
 
+            posisi += arah * kecepatan * dt;
+            if (posisi >= sisa) {
+                posisi = sisa;
+                arah = -1;
+                jedaUjungSampai = sekarang + GESER_JEDA_UJUNG_MS;
+            } else if (posisi <= 0) {
+                posisi = 0;
+                arah = 1;
+                jedaUjungSampai = sekarang + GESER_JEDA_UJUNG_MS;
+            }
+            jalur.scrollLeft = posisi;
+            return true;
+        };
+        pengaliran.add(langkah);
+
+        // Tombol panah. Kanan: kartu pertama yang terpotong di kanan jadi kartu paling kiri.
+        // Kiri: mundur satu layar, rata ke awal kartu. Jadi tidak ada kartu yang terlewat.
         panah.forEach((t) => {
             t.addEventListener('click', () => {
                 istirahat();
                 if (t.getAttribute('aria-disabled') === 'true') return;
                 const gaya = getComputedStyle(jalur);
-                const lebar = jalur.clientWidth - parseFloat(gaya.paddingLeft) - parseFloat(gaya.paddingRight);
-                jalur.scrollBy({ left: Number(t.dataset.geserArah) * lebar, behavior: gerak() });
+                const tepi = parseFloat(gaya.paddingLeft);
+                const lebar = jalur.clientWidth - tepi - parseFloat(gaya.paddingRight);
+                const jarak = parseFloat(gaya.columnGap) || 0;
+                const kini = jalur.scrollLeft;
+                const kiriJalur = jalur.getBoundingClientRect().left;
+                const kartu = [...jalur.children].filter((el) => !el.hidden).map((el) => {
+                    const r = el.getBoundingClientRect();
+                    const awal = r.left - kiriJalur + kini - tepi;
+                    return { awal, akhir: awal + r.width };
+                });
+
+                let tujuan;
+                if (t.dataset.geserArah === '1') {
+                    const terpotong = kartu.find((k) => k.akhir > kini + lebar + 1 && k.awal > kini + 4);
+                    tujuan = terpotong ? terpotong.awal : sisaGeser();
+                } else {
+                    const mundur = kartu.filter((k) => k.awal >= kini - lebar - jarak - 2 && k.awal < kini - 1);
+                    tujuan = mundur.length ? mundur[0].awal : 0;
+                }
+                jalur.scrollTo({ left: Math.max(0, Math.min(tujuan, sisaGeser())), behavior: gerak() });
             });
         });
 
-        // Tombol jeda / putar geser otomatis.
+        // Tombol jeda / putar.
         const tampilkanJeda = () => {
             if (!tombolJeda) return;
             tombolJeda.setAttribute('aria-label', dijeda ? 'Putar geser otomatis' : 'Jeda geser otomatis');
@@ -354,22 +478,14 @@ function setupGeser() {
             dijeda = !dijeda;
             istirahatSampai = 0;
             tampilkanJeda();
+            bangunkanGeser();
         });
         tampilkanJeda();
-
-        // Geser otomatis.
-        setInterval(() => {
-            if (dijeda || semua || !terlihat || diarahkan || difokus || document.hidden) return;
-            if (Date.now() < istirahatSampai || document.querySelector('dialog[open]')) return;
-            const sisa = sisaGeser();
-            if (sisa <= 4) return;
-            if (jalur.scrollLeft >= sisa - 4) jalur.scrollTo({ left: 0, behavior: gerak() });
-            else jalur.scrollBy({ left: satuKartu(), behavior: gerak() });
-        }, interval);
 
         if ('IntersectionObserver' in window) {
             new IntersectionObserver(([e]) => {
                 terlihat = e.isIntersecting;
+                if (terlihat) bangunkanGeser();
             }, { threshold: 0.5 }).observe(jalur);
         } else {
             terlihat = true;
@@ -383,12 +499,15 @@ function setupGeser() {
         });
         geser.addEventListener('pointerleave', () => {
             diarahkan = false;
+            bangunkanGeser();
         });
         geser.addEventListener('focusin', (e) => {
             difokus = e.target.matches(':focus-visible');
         });
         geser.addEventListener('focusout', (e) => {
-            if (!geser.contains(e.relatedTarget)) difokus = false;
+            if (geser.contains(e.relatedTarget)) return;
+            difokus = false;
+            bangunkanGeser();
         });
 
         // Tombol "Lihat semua" / "Tampilkan ringkas".
@@ -396,6 +515,8 @@ function setupGeser() {
             semua = nilai;
             geser.classList.toggle('semua', semua);
             jalur.scrollLeft = 0;
+            posisi = 0;
+            arah = 1;
             tombolSemua.forEach((t) => {
                 t.setAttribute('aria-expanded', String(semua));
                 if (t.hasAttribute('data-geser-ringkas')) t.hidden = !semua;
@@ -403,6 +524,7 @@ function setupGeser() {
                 if (teks) teks.textContent = semua ? 'Tampilkan ringkas' : teks.dataset.awal;
             });
             perbarui();
+            bangunkanGeser();
         };
         tombolSemua.forEach((t) => {
             t.addEventListener('click', () => {
@@ -416,11 +538,17 @@ function setupGeser() {
         window.addEventListener('resize', jadwalkan);
         geser.keAwal = () => {
             jalur.scrollLeft = 0;
+            posisi = 0;
+            arah = 1;
             istirahat();
             perbarui();
         };
         perbarui();
     });
+
+    document.querySelectorAll('dialog').forEach((d) => d.addEventListener('close', bangunkanGeser));
+    document.addEventListener('visibilitychange', bangunkanGeser);
+    bangunkanGeser();
 }
 
 // Tombol "kembali ke atas" muncul setelah pengunjung menggulir lebih dari satu layar.
@@ -527,6 +655,140 @@ function setupScrollspy() {
     perbarui();
 }
 
+// Pesan anonim (seperti NGL): dikirim tanpa memuat ulang halaman, tombol dadu mengisi ide pesan acak,
+// dan penghitung huruf. Tanpa JavaScript formulir tetap terkirim biasa.
+function setupPesan() {
+    const kotak = document.querySelector('[data-pesan]');
+    const form = kotak?.querySelector('[data-pesan-form]');
+    if (!form) return;
+    const isi = form.querySelector('[data-pesan-isi]');
+    const hitung = form.querySelector('[data-pesan-hitung]');
+    const dadu = form.querySelector('[data-pesan-dadu]');
+    const galat = form.querySelector('[data-pesan-galat]');
+    const kirim = form.querySelector('[data-pesan-kirim]');
+    const berhasil = kotak.querySelector('[data-pesan-berhasil]');
+    const maks = Number(isi.maxLength) || 500;
+
+    const perbaruiHitung = () => {
+        hitung.textContent = `${isi.value.length}/${maks}`;
+        hitung.classList.toggle('text-magenta-tua', isi.value.length > maks * 0.9);
+    };
+    const tampilGalat = (teks = '') => {
+        galat.textContent = teks;
+        galat.hidden = !teks;
+        if (teks) isi.setAttribute('aria-invalid', 'true');
+        else isi.removeAttribute('aria-invalid');
+    };
+    isi.addEventListener('input', () => {
+        perbaruiHitung();
+        if (!galat.hidden) tampilGalat();
+    });
+    perbaruiHitung();
+
+    // Dadu: ide acak yang tidak sama dengan ide sebelumnya.
+    let ide = [];
+    try {
+        ide = JSON.parse(dadu.dataset.ide || '[]');
+    } catch {
+        ide = [];
+    }
+    if (ide.length) {
+        dadu.hidden = false;
+        let terakhir = -1;
+        dadu.addEventListener('click', () => {
+            let i = Math.floor(Math.random() * ide.length);
+            if (ide.length > 1 && i === terakhir) i = (i + 1) % ide.length;
+            terakhir = i;
+            isi.value = ide[i];
+            perbaruiHitung();
+            tampilGalat();
+            isi.focus();
+        });
+    }
+
+    const pesanStatus = {
+        403: 'Kotak pesan sedang ditutup panitia. Coba lagi nanti ya.',
+        419: 'Halaman sudah terlalu lama dibuka. Muat ulang halaman, lalu kirim lagi.',
+        429: 'Kamu sudah mengirim banyak pesan. Istirahat dulu, coba lagi 10 menit lagi ya.',
+    };
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (isi.value.trim().length < 2) {
+            tampilGalat('Tulis pesanmu dulu ya.');
+            isi.focus();
+            return;
+        }
+        kirim.disabled = true;
+        kirim.classList.add('opacity-70');
+        tampilGalat();
+        try {
+            const res = await fetch(form.action, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: new FormData(form),
+            });
+            if (res.ok) {
+                form.reset();
+                perbaruiHitung();
+                form.hidden = true;
+                berhasil.hidden = false;
+                berhasil.querySelector('[data-pesan-lagi]')?.focus({ preventScroll: true });
+                return;
+            }
+            const data = await res.json().catch(() => ({}));
+            tampilGalat(pesanStatus[res.status] || data.errors?.isi?.[0] || data.message || 'Pesan gagal terkirim. Coba lagi ya.');
+        } catch {
+            tampilGalat('Tidak ada koneksi internet. Cek sinyalmu, lalu kirim lagi.');
+        } finally {
+            kirim.disabled = false;
+            kirim.classList.remove('opacity-70');
+        }
+    });
+
+    berhasil.querySelector('[data-pesan-lagi]')?.addEventListener('click', (event) => {
+        event.preventDefault();
+        berhasil.hidden = true;
+        form.hidden = false;
+        isi.focus();
+    });
+}
+
+// Admin → Pesan anonim: tombol salin link dan tombol "Gambar Story" (skripnya baru dimuat saat dipakai).
+function setupAdminPesan() {
+    document.querySelectorAll('[data-salin]').forEach((tombol) => {
+        tombol.addEventListener('click', async () => {
+            const label = tombol.querySelector('[data-salin-label]');
+            const semula = label?.textContent;
+            try {
+                await navigator.clipboard.writeText(tombol.dataset.salin);
+                if (label) label.textContent = 'Tersalin!';
+            } catch {
+                window.prompt('Salin link ini:', tombol.dataset.salin);
+            }
+            if (label) setTimeout(() => (label.textContent = semula), 2000);
+        });
+    });
+
+    const tombolStory = document.querySelectorAll('[data-story-pesan]');
+    if (!tombolStory.length) return;
+    let modul = null;
+    tombolStory.forEach((tombol) => {
+        tombol.addEventListener('click', async () => {
+            tombol.disabled = true;
+            try {
+                modul ??= import('./kartu-pesan.js');
+                const { simpanGambarPesan } = await modul;
+                await simpanGambarPesan(tombol.dataset.storyPesan, tombol.dataset);
+            } catch {
+                window.alert('Gambar gagal dibuat. Coba lagi ya.');
+            } finally {
+                tombol.disabled = false;
+            }
+        });
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     setupDaftar();
     setupGeser();
@@ -534,9 +796,12 @@ document.addEventListener('DOMContentLoaded', () => {
     setupDialog();
     setupScrollspy();
     setupReveal();
-    setupParalaks();
+    setupTab();
+    setupFotobooth();
     setupHeader();
     setupPeta();
+    setupPesan();
+    setupAdminPesan();
     startCountdowns();
     setupMenus();
     setupConfirms();

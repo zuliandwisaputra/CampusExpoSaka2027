@@ -1,10 +1,10 @@
 {{-- Daftar satu baris yang digeser ke samping. Di HP bisa langsung diusap, ada tombol panah,
-     dan daftar bergeser sendiri (berhenti saat disentuh, diarahkan mouse, atau tombol jeda ditekan).
+     dan daftar mengalir pelan sendiri (berhenti saat disentuh, diarahkan mouse, atau tombol jeda ditekan).
      $kolom: kelas lebar kartu (geser-lebar, geser-kampus, geser-anggota, geser-foto).
      $semua: teks tombol untuk membuka semua isi sebagai grid, misalnya "Lihat semua kampus".
-     $interval: jeda antar geseran otomatis dalam milidetik. --}}
-@props(['id', 'label', 'kolom' => 'geser-lebar', 'semua' => null, 'interval' => 3500])
-<div {{ $attributes->merge(['class' => 'flex scroll-mt-24 flex-col gap-3']) }} data-geser data-geser-interval="{{ $interval }}" data-reveal>
+     $kecepatan: kecepatan geser otomatis dalam piksel per detik. --}}
+@props(['id', 'label', 'kolom' => 'geser-lebar', 'semua' => null, 'kecepatan' => 70])
+<div {{ $attributes->merge(['class' => 'flex scroll-mt-24 flex-col gap-3']) }} data-geser data-geser-kecepatan="{{ $kecepatan }}" data-reveal>
     <div class="flex min-h-11 items-center justify-between gap-3">
         <div class="min-w-0">{{ $kepala ?? '' }}</div>
         <div class="flex shrink-0 gap-2" data-geser-tombol hidden>
@@ -20,7 +20,7 @@
             </button>
         </div>
         @if ($semua)
-            <button type="button" class="min-h-11 shrink-0 text-sm font-semibold text-zaitun hover:underline" data-geser-semua data-geser-ringkas aria-controls="{{ $id }}" hidden>
+            <button type="button" class="min-h-11 shrink-0 text-sm font-extrabold text-magenta-tua underline decoration-2 underline-offset-2 hover:text-tinta" data-geser-semua data-geser-ringkas aria-controls="{{ $id }}" hidden>
                 Tampilkan ringkas
             </button>
         @endif
@@ -31,7 +31,7 @@
     </div>
 
     @if ($semua)
-        <button type="button" class="tombol-garis self-center" data-geser-semua data-geser-semua-bawah aria-controls="{{ $id }}" aria-expanded="false" hidden>
+        <button type="button" class="tombol-putih self-center" data-geser-semua data-geser-semua-bawah aria-controls="{{ $id }}" aria-expanded="false" hidden>
             <span data-geser-semua-teks data-awal="{{ $semua }}">{{ $semua }}</span>
             <x-ikon name="kanan" class="size-4 rotate-90 transition-transform duration-200" data-geser-semua-ikon />
         </button>

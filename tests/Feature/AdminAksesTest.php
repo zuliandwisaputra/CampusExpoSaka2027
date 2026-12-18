@@ -7,11 +7,13 @@ use App\Models\Divisi;
 use App\Models\Foto;
 use App\Models\Jadwal;
 use App\Models\Kampus;
+use App\Models\Pengaturan;
 use App\Models\User;
 use Database\Seeders\KontenAwalSeeder;
 use Database\Seeders\PanitiaSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -56,6 +58,27 @@ class AdminAksesTest extends TestCase
 
         $this->post('/admin/login', ['email' => 'super@test.id', 'password' => 'rahasia123'])->assertRedirect('/admin');
         $this->assertAuthenticatedAs($this->super);
+    }
+
+    public function test_perintah_reset_password_admin_yang_lupa(): void
+    {
+        $this->super->update(['aktif' => false]);
+
+        Artisan::call('admin:reset-password', ['--no-interaction' => true]);
+        $output = Artisan::output();
+
+        $this->assertStringContainsString('super@test.id', $output);
+        $this->assertMatchesRegularExpression('/Password : (\S{16})/', $output);
+        preg_match('/Password : (\S{16})/', $output, $cocok);
+
+        $this->post('/admin/login', ['email' => 'super@test.id', 'password' => 'rahasia123'])->assertSessionHasErrors('email');
+        $this->post('/admin/login', ['email' => 'super@test.id', 'password' => $cocok[1]])->assertRedirect('/admin');
+        $this->assertAuthenticatedAs($this->super->fresh());
+    }
+
+    public function test_reset_password_email_yang_tidak_ada_ditolak(): void
+    {
+        $this->artisan('admin:reset-password', ['email' => 'tidak.ada@test.id'])->assertFailed();
     }
 
     public function test_percobaan_login_dibatasi(): void
@@ -160,7 +183,37 @@ class AdminAksesTest extends TestCase
         $this->post('/admin/anggota', [...$dasar, 'linkedin' => 'https://linkedin.com/in/uji'])->assertSessionHasErrors('linkedin');
         $this->post('/admin/anggota', [...$dasar, 'foto' => UploadedFile::fake()->create('cv.pdf', 100, 'application/pdf')])->assertSessionHasErrors('foto');
         $this->post('/admin/anggota', [...$dasar, 'foto' => UploadedFile::fake()->image('besar.jpg')->size(8000)])->assertSessionHasErrors('foto');
-        $this->post('/admin/anggota', ['nama' => ''])->assertSessionHasErrors(['nama', 'kampus_id', 'divisi_id']);
+        $this->post('/admin/anggota', ['nama' => ''])->assertSessionHasErrors(['nama', 'divisi_id'])->assertSessionDoesntHaveErrors('kampus_id');
+        $this->post('/admin/anggota', [...$dasar, 'kampus_id' => 999999])->assertSessionHasErrors('kampus_id');
+    }
+
+    public function test_anggota_boleh_tanpa_kampus_dan_tanggal_acara_dua_hari(): void
+    {
+        $this->actingAs($this->super);
+
+        // Kampus belum diketahui (seperti Bendahara 2).
+        $this->post('/admin/anggota', ['nama' => 'Tanpa Kampus', 'divisi_id' => Divisi::first()->id, 'jabatan' => 'Anggota'])
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertDatabaseHas('anggota', ['nama' => 'Tanpa Kampus', 'kampus_id' => null]);
+        $this->get('/admin/anggota')->assertOk()->assertSee('Kampus belum diketahui');
+
+        $dasar = ['nama_acara' => 'Campus Expo', 'tanggal_acara' => '2027-01-13', 'lokasi' => 'SMA Negeri 1 Kandanghaur', 'peta_lokasi' => 'SMA Negeri 1 Kandanghaur'];
+
+        // Tanggal selesai tidak boleh sebelum tanggal mulai.
+        $this->put('/admin/pengaturan', [...$dasar, 'tanggal_selesai' => '2027-01-12'])->assertSessionHasErrors('tanggal_selesai');
+
+        // Acara satu hari: jam selesai harus setelah jam mulai.
+        $this->put('/admin/pengaturan', [...$dasar, 'jam_mulai' => '15:00', 'jam_selesai' => '11:55'])->assertSessionHasErrors('jam_selesai');
+
+        // Acara dua hari: jam mulai hari pertama dan jam selesai hari terakhir tidak dibandingkan.
+        $this->put('/admin/pengaturan', [...$dasar, 'tanggal_selesai' => '2027-01-14', 'jam_mulai' => '15:00', 'jam_selesai' => '11:55'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('2027-01-14', Pengaturan::ambil('tanggal_selesai'));
+
+        // Jadwal punya tanggal.
+        $this->post('/admin/jadwal', ['judul' => 'Parade Kampus', 'tanggal' => '2027-01-14', 'waktu_mulai' => '13:00'])->assertRedirect();
+        $this->assertSame('2027-01-14', Jadwal::where('judul', 'Parade Kampus')->first()->tanggal->toDateString());
+        $this->post('/admin/jadwal', ['judul' => 'Salah', 'tanggal' => '14-01-2027', 'waktu_mulai' => '13:00'])->assertSessionHasErrors('tanggal');
     }
 
     public function test_foto_sampai_7_mb_diterima(): void
@@ -179,11 +232,32 @@ class AdminAksesTest extends TestCase
     public function test_lokasi_peta_bisa_diatur_super_admin(): void
     {
         $this->actingAs($this->super)->put('/admin/pengaturan', [
-            'nama_acara' => 'Campus Expo', 'tanggal_acara' => '2027-01-18', 'lokasi' => 'SMA Negeri 1 Kandanghaur',
+            'nama_acara' => 'Campus Expo', 'tanggal_acara' => '2027-01-13', 'lokasi' => 'SMA Negeri 1 Kandanghaur',
             'peta_lokasi' => '-6.123456, 108.123456',
         ])->assertSessionHasNoErrors();
 
         $this->get('/')->assertSee('destination=-6.123456%2C%20108.123456', false);
+    }
+
+    public function test_akun_sosmed_bisa_diatur_dan_tanda_at_dibuang(): void
+    {
+        $this->actingAs($this->super)->put('/admin/pengaturan', [
+            'nama_acara' => 'Campus Expo', 'tanggal_acara' => '2027-01-13', 'lokasi' => 'SMA Negeri 1 Kandanghaur',
+            'peta_lokasi' => 'SMA Negeri 1 Kandanghaur', 'instagram' => '@campus.expo', 'tiktok' => '@expo_saka',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('campus.expo', Pengaturan::ambil('instagram'));
+        $this->assertSame('expo_saka', Pengaturan::ambil('tiktok'));
+        $this->get('/')
+            ->assertSee('href="https://www.instagram.com/campus.expo/"', false)
+            ->assertSee('href="https://www.tiktok.com/@expo_saka"', false);
+
+        $this->put('/admin/pengaturan', [
+            'nama_acara' => 'Campus Expo', 'tanggal_acara' => '2027-01-13', 'lokasi' => 'SMA Negeri 1 Kandanghaur',
+            'peta_lokasi' => 'SMA Negeri 1 Kandanghaur', 'instagram' => 'campus.expo', 'tiktok' => '',
+        ])->assertSessionHasNoErrors();
+
+        $this->get('/')->assertDontSee('tiktok.com', false);
     }
 
     public function test_foto_diunggah_dikecilkan_dan_disimpan_sebagai_webp(): void

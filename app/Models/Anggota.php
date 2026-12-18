@@ -15,6 +15,15 @@ class Anggota extends Model
 
     protected $table = 'anggota';
 
+    /** Urutan peran dari yang tertinggi. */
+    public const PERAN = ['po', 'vpo', 'sekretaris', 'bendahara', 'ketua', 'anggota'];
+
+    /** Pilihan jabatan di formulir admin (tetap boleh diketik bebas). */
+    public const PILIHAN_JABATAN = [
+        'Project Officer', 'Vice Project Officer', 'Sekretaris 1', 'Sekretaris 2',
+        'Bendahara 1', 'Bendahara 2', 'Ketua Divisi', 'Anggota',
+    ];
+
     protected $fillable = [
         'nama', 'foto', 'kampus_id', 'divisi_id', 'jurusan', 'angkatan', 'jabatan',
         'instagram', 'linkedin', 'no_hp', 'ditampilkan',
@@ -44,15 +53,64 @@ class Anggota extends Model
         return $query->where('ditampilkan', true);
     }
 
-    /** Ketua divisi tampil lebih dulu, lalu urut nama. */
+    /**
+     * Urutan jabatan: Project Officer, Vice Project Officer, sekretaris, bendahara,
+     * ketua divisi, lalu anggota. Dalam jabatan yang sama urut nama.
+     */
     public function scopeUrutJabatan(Builder $query): Builder
     {
-        return $query->orderByRaw("CASE WHEN jabatan LIKE 'Ketua%' THEN 0 ELSE 1 END")->orderBy('nama');
+        return $query->orderByRaw(
+            "CASE
+                WHEN LOWER(jabatan) LIKE 'project officer%' OR LOWER(jabatan) LIKE 'ketua pelaksana%' THEN 0
+                WHEN LOWER(jabatan) LIKE 'vice project officer%' OR LOWER(jabatan) LIKE 'wakil ketua pelaksana%' THEN 1
+                WHEN LOWER(jabatan) LIKE 'sekretaris%' THEN 2
+                WHEN LOWER(jabatan) LIKE 'bendahara%' THEN 3
+                WHEN LOWER(jabatan) LIKE 'ketua%' THEN 4
+                ELSE 5
+            END"
+        )->orderBy('jabatan')->orderBy('nama');
     }
 
+    /**
+     * Peran dari teks jabatan: po (Project Officer = ketua acara), vpo (wakilnya),
+     * sekretaris, bendahara, ketua (ketua divisi), atau anggota.
+     */
+    public function getPeranAttribute(): string
+    {
+        $jabatan = Str::lower(trim((string) $this->jabatan));
+
+        return match (true) {
+            Str::startsWith($jabatan, ['project officer', 'ketua pelaksana']) => 'po',
+            Str::startsWith($jabatan, ['vice project officer', 'wakil ketua pelaksana']) => 'vpo',
+            Str::startsWith($jabatan, 'sekretaris') => 'sekretaris',
+            Str::startsWith($jabatan, 'bendahara') => 'bendahara',
+            Str::startsWith($jabatan, 'ketua') => 'ketua',
+            default => 'anggota',
+        };
+    }
+
+    /** Angka urutan peran, sama dengan scopeUrutJabatan. */
+    public function getUrutanPeranAttribute(): int
+    {
+        return array_search($this->peran, self::PERAN, true);
+    }
+
+    /** Ketua divisi (bukan Project Officer). */
     public function getIsKetuaAttribute(): bool
     {
-        return Str::startsWith(Str::lower((string) $this->jabatan), 'ketua');
+        return $this->peran === 'ketua';
+    }
+
+    /** Project Officer dan Vice Project Officer: pemimpin acara. */
+    public function getIsPimpinanAttribute(): bool
+    {
+        return in_array($this->peran, ['po', 'vpo'], true);
+    }
+
+    /** Pengurus inti: BPH (PO, VPO, sekretaris, bendahara) dan ketua divisi. */
+    public function getIsIntiAttribute(): bool
+    {
+        return $this->peran !== 'anggota';
     }
 
     public function getFotoUrlAttribute(): string
@@ -75,6 +133,7 @@ class Anggota extends Model
     {
         return array_keys(array_filter([
             'foto' => Media::isDummy($this->foto),
+            'kampus' => blank($this->kampus_id),
             'jurusan' => blank($this->jurusan),
             'angkatan' => blank($this->angkatan),
         ]));

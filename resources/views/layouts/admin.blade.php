@@ -9,9 +9,12 @@
         ['admin.pengumuman.index', 'Pengumuman', 'pengumuman', true],
         ['admin.galeri.index', 'Galeri', 'galeri', true],
         ['admin.faq.index', 'FAQ', 'tanya', true],
+        ['admin.pesan.index', 'Pesan anonim', 'obrolan', true],
         ['admin.pengaturan.edit', 'Pengaturan acara', 'pengaturan', $user->isSuperAdmin()],
         ['admin.akun.index', 'Akun admin', 'kunci', $user->isSuperAdmin()],
     ];
+    // Angka pesan anonim yang belum dibaca, ditampilkan di menu.
+    $pesanBaru = \App\Models\PesanAnonim::baru()->count();
     $aktif = fn (string $route) => request()->routeIs(str_replace(['.index', '.edit'], '.*', $route));
 @endphp
 <!DOCTYPE html>
@@ -56,6 +59,9 @@
                             'border border-garis bg-white text-tinta hover:bg-krem-tua lg:border-transparent lg:bg-transparent' => ! $aktif($route),
                         ]) @if ($aktif($route)) aria-current="page" @endif>
                             <x-ikon :name="$ikon" class="size-[18px]" /> {{ $label }}
+                            @if ($route === 'admin.pesan.index' && $pesanBaru > 0)
+                                <span class="ml-auto rounded-full bg-magenta px-2 py-px text-xs font-bold text-white" aria-label="{{ $pesanBaru }} belum dibaca">{{ $pesanBaru > 99 ? '99+' : $pesanBaru }}</span>
+                            @endif
                         </a>
                     </li>
                 @endforeach

@@ -3,15 +3,18 @@
 @section('judul', 'Jadwal')
 
 @section('isi')
-    <x-admin.judul judul="Jadwal" pengantar="Rundown hari H, otomatis diurutkan berdasarkan jam mulai.">
+    <x-admin.judul judul="Jadwal" pengantar="Rundown acara per hari, otomatis diurutkan berdasarkan tanggal dan jam mulai.">
         <a href="{{ route('admin.jadwal.create') }}" class="tombol-zaitun"><x-ikon name="tambah" /> Tambah acara</a>
     </x-admin.judul>
 
     @if ($jadwal->isEmpty())
         @include('partials.kosong', ['ikon' => 'jam', 'judul' => 'Rundown masih kosong', 'teks' => 'Tambahkan acara setelah jam mulai dan selesai acara diputuskan.'])
     @else
-        <ul class="kartu divide-y divide-garis">
-            @foreach ($jadwal as $item)
+        @foreach ($jadwal as $tanggal => $daftar)
+        <h2 class="mt-2 mb-2 font-serif text-lg font-semibold">{{ $tanggal ? \Illuminate\Support\Carbon::parse($tanggal)->translatedFormat('l, j F Y') : 'Belum diberi tanggal' }}
+            <span class="text-sm font-normal text-redup">· {{ $daftar->count() }} acara</span></h2>
+        <ul class="kartu mb-4 divide-y divide-garis">
+            @foreach ($daftar as $item)
                 <li class="flex items-center gap-3 px-4 py-3">
                     <span class="w-24 shrink-0 font-serif font-bold text-zaitun tabular-nums">{{ str_replace(':', '.', $item->jam) }}</span>
                     <div class="min-w-0 flex-1">
@@ -27,5 +30,6 @@
                 </li>
             @endforeach
         </ul>
+        @endforeach
     @endif
 @endsection

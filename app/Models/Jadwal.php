@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\FlushesPublicCache;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -12,11 +13,18 @@ class Jadwal extends Model
 
     protected $table = 'jadwal';
 
-    protected $fillable = ['judul', 'waktu_mulai', 'waktu_selesai', 'lokasi', 'kampus_id', 'keterangan', 'acara_utama'];
+    protected $fillable = ['judul', 'tanggal', 'waktu_mulai', 'waktu_selesai', 'lokasi', 'kampus_id', 'keterangan', 'acara_utama'];
 
     protected function casts(): array
     {
-        return ['acara_utama' => 'boolean'];
+        return ['acara_utama' => 'boolean', 'tanggal' => 'date'];
+    }
+
+    /** Urut per tanggal (yang belum bertanggal paling akhir), lalu jam mulai. */
+    public function scopeUrut(Builder $query): Builder
+    {
+        return $query->orderByRaw('CASE WHEN tanggal IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('tanggal')->orderBy('waktu_mulai')->orderBy('id');
     }
 
     public function kampus(): BelongsTo
