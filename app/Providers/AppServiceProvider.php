@@ -35,5 +35,21 @@ class AppServiceProvider extends ServiceProvider
 
         // Koordinator hanya mengubah deskripsi divisinya sendiri.
         Gate::define('ubah-divisi', fn (User $user, Divisi $divisi) => $user->divisi_id === $divisi->id);
+
+        /*
+         * Di server (Railway) jembatan public/storage hilang tiap deploy.
+         * Kode ini membuatnya lagi otomatis kalau belum ada.
+         */
+        if (app()->environment('production')) {
+            $link = public_path('storage');
+
+            if (! file_exists($link) && ! is_link($link)) {
+                try {
+                    app('files')->link(storage_path('app/public'), $link);
+                } catch (\Throwable $e) {
+                    // diabaikan supaya web tidak error gara-gara ini
+                }
+            }
+        }
     }
 }
